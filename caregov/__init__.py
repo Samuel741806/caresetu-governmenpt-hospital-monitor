@@ -27,12 +27,12 @@ def _get_secret_key(instance_path):
 
 def create_app(test_config=None):
     is_vercel = os.environ.get("VERCEL") == "1"
-    database_url = os.environ.get("DATABASE_URL")
+    database_url = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
     secret_key = os.environ.get("CARESETU_SECRET_KEY")
     if is_vercel:
         missing = [
             name for name, value in (
-                ("DATABASE_URL", database_url),
+                ("DATABASE_URL or POSTGRES_URL", database_url),
                 ("CARESETU_SECRET_KEY", secret_key),
             ) if not value
         ]
