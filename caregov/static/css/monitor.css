@@ -1,0 +1,180 @@
+/* ==========================================================================
+   CareSetu — live monitoring board
+   ========================================================================== */
+
+.monitor-band {
+  position: relative;
+  overflow: hidden;
+  color: #e9f7f2;
+  background:
+    radial-gradient(800px 300px at 85% 0%, rgba(33, 154, 128, 0.35), transparent 65%),
+    linear-gradient(125deg, #052b26, #073f37 55%, #084c41);
+  padding: 34px 0 30px;
+}
+.monitor-band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 46px 46px;
+  mask-image: linear-gradient(to right, transparent, #000 40%, #000 60%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 40%, #000 60%, transparent);
+  pointer-events: none;
+}
+.monitor-band-inner { position: relative; z-index: 1; display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; }
+.monitor-title { display: flex; align-items: flex-start; gap: 14px; }
+.monitor-pulse {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  margin-top: 2px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+.monitor-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #9fd0c3;
+}
+.monitor-band h1 { margin-top: 7px; font-family: var(--font-display); font-size: clamp(29px, 4vw, 43px); font-weight: 600; color: #fff; letter-spacing: -0.02em; }
+.monitor-band .sub { margin-top: 7px; font-size: 13.5px; color: #a8c9c0; max-width: 620px; }
+.monitor-controls { text-align: right; flex: none; }
+.monitor-clock { font-family: var(--font-mono); font-size: 28px; font-weight: 600; letter-spacing: 0.02em; color: #fff; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.monitor-date { margin-top: 2px; font-size: 12px; color: #9fc1b8; }
+.monitor-actions { display: flex; justify-content: flex-end; gap: 7px; margin-top: 13px; }
+.monitor-actions .btn { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); color: #dcefe9; }
+.monitor-actions .btn:hover { background: rgba(255, 255, 255, 0.15); color: #fff; }
+.monitor-update-note { display: inline-flex; align-items: center; gap: 6px; margin-top: 9px; font-size: 10.5px; color: #8fb3aa; }
+.monitor-update-note.is-refreshing { color: #ffd494; }
+
+.monitor-body { padding: 26px 0 54px; }
+.monitor-summary {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 11px;
+  margin-bottom: 22px;
+}
+.monitor-tile {
+  position: relative;
+  padding: 15px 16px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-xs);
+  overflow: hidden;
+}
+.monitor-tile::after { content: ""; position: absolute; right: 0; top: 0; width: 3px; height: 34px; border-radius: 0 0 0 3px; background: var(--brand); opacity: 0.6; }
+.monitor-tile.amber::after { background: var(--accent); }
+.monitor-tile.green::after { background: var(--success); }
+.monitor-tile .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); font-weight: 700; }
+.monitor-tile strong { display: block; margin-top: 7px; font-size: 27px; line-height: 1; font-weight: 780; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
+.monitor-tile small { display: block; margin-top: 5px; font-size: 10.5px; color: var(--muted); }
+.monitor-tile .flash-value { transition: color 0.3s ease; }
+.monitor-tile .flash-value.is-flash { color: var(--accent-strong); }
+
+.monitor-board-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 15px; }
+.monitor-board-head h2 { font-size: 20px; font-weight: 750; letter-spacing: -0.02em; }
+.monitor-board-head p { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+.monitor-legend { display: flex; align-items: center; gap: 14px; font-size: 10.5px; color: var(--muted); flex-wrap: wrap; }
+.monitor-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
+.legend-dot.amber { background: var(--accent); }
+.legend-dot.red { background: var(--danger); }
+
+.monitor-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.monitor-card {
+  position: relative;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: 20px;
+  box-shadow: var(--shadow-xs);
+}
+.monitor-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  border-radius: 16px 0 0 16px;
+  background: var(--brand);
+}
+.monitor-card.is-busy::before { background: var(--accent); }
+.monitor-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.monitor-card-head .district { font-size: 9.5px; font-weight: 750; letter-spacing: 0.1em; text-transform: uppercase; color: var(--faint); }
+.monitor-card-head h3 { margin-top: 4px; font-size: 15.5px; line-height: 1.35; font-weight: 720; }
+.monitor-card-head h3 a { color: var(--ink); }
+.monitor-card-head h3 a:hover { color: var(--brand); }
+.monitor-queue {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin: 15px 0;
+}
+.monitor-queue .q {
+  padding: 9px 6px;
+  border-radius: 9px;
+  background: #f7faf9;
+  border: 1px solid #edf3f1;
+  text-align: center;
+}
+.monitor-queue .q strong { display: block; font-size: 19px; font-weight: 770; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.monitor-queue .q span { display: block; margin-top: 3px; font-size: 9px; color: var(--muted); line-height: 1.2; }
+.monitor-queue .q.is-wait strong { color: var(--warning); }
+.monitor-queue .q.is-serve strong { color: var(--brand); }
+.monitor-queue .q.is-done strong { color: var(--success); }
+.monitor-beds { display: grid; gap: 9px; }
+.monitor-bed-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 10.5px; color: var(--muted); margin-bottom: 4px; }
+.monitor-bed-head strong { color: var(--ink-soft); font-weight: 650; }
+.monitor-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 15px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
+.monitor-card-foot a { font-size: 11.5px; font-weight: 650; }
+.monitor-duty { display: inline-flex; align-items: center; gap: 6px; }
+
+.monitor-skeleton { min-height: 250px; border-radius: var(--radius-lg); }
+
+.monitor-footnote {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 20px;
+  padding: 13px 16px;
+  border-radius: 11px;
+  background: #fff;
+  border: 1px dashed var(--line-strong);
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.monitor-footnote strong { color: var(--ink-soft); }
+
+.monitor-fullscreen .site-footer,
+.monitor-fullscreen .utility-bar { display: none; }
+.monitor-fullscreen .site-header { position: static; }
+.monitor-fullscreen .monitor-band { padding: 44px 0 38px; }
+.monitor-fullscreen .monitor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@media (max-width: 1080px) {
+  .monitor-summary { grid-template-columns: repeat(3, 1fr); }
+}
+@media (max-width: 860px) {
+  .monitor-band-inner { flex-direction: column; align-items: flex-start; }
+  .monitor-controls { text-align: left; width: 100%; }
+  .monitor-actions { justify-content: flex-start; }
+  .monitor-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  .monitor-summary { grid-template-columns: repeat(2, 1fr); }
+  .monitor-tile strong { font-size: 23px; }
+  .monitor-queue { grid-template-columns: repeat(2, 1fr); }
+  .monitor-board-head { flex-direction: column; align-items: flex-start; }
+  .monitor-band h1 { font-size: 30px; }
+}
