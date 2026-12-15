@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}Live hospital monitoring — CareSetu{% endblock %}
+{% block body_class %}monitor-page{% endblock %}
+{% block content %}
+
+<section class="monitor-band">
+  <div class="container monitor-band-inner">
+    <div class="monitor-title">
+      <span class="monitor-pulse" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 12h4l2.2-6 4.1 12 2.2-6H21" stroke="#ffd494" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      <div>
+        <span class="monitor-kicker"><span class="live-dot" aria-hidden="true"></span> Live service board</span>
+        <h1>Hospital monitoring</h1>
+        <p class="sub">Real-time OPD queues, doctor availability and bed occupancy across government hospitals. Built for patients and hospital administrators.</p>
+      </div>
+    </div>
+    <div class="monitor-controls">
+      <div class="monitor-clock" id="monitor-clock">--:--:--</div>
+      <div class="monitor-date" id="monitor-date">{{ today_human }}</div>
+      <div class="monitor-actions">
+        <button class="btn btn-sm" type="button" id="monitor-refresh">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Refresh
+        </button>
+        <button class="btn btn-sm" type="button" id="monitor-fullscreen">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Full screen
+        </button>
+      </div>
+      <span class="monitor-update-note" id="monitor-updated"><span class="live-dot" aria-hidden="true"></span> Auto-refresh every 15 seconds</span>
+    </div>
+  </div>
+</section>
+
+<section class="monitor-body">
+  <div class="container">
+    <div class="monitor-summary">
+      <div class="monitor-tile amber">
+        <span class="label">Patients waiting</span>
+        <strong data-monitor-stat="waiting">{{ stats.waiting }}</strong>
+        <small>Across all OPDs</small>
+      </div>
+      <div class="monitor-tile">
+        <span class="label">In consultation</span>
+        <strong data-monitor-stat="consulting">{{ stats.consulting }}</strong>
+        <small>Doctors with a patient</small>
+      </div>
+      <div class="monitor-tile green">
+        <span class="label">Tokens completed</span>
+        <strong data-monitor-stat="completed">{{ stats.completed }}</strong>
+        <small>Today so far</small>
+      </div>
+      <div class="monitor-tile">
+        <span class="label">Beds available</span>
+        <strong data-monitor-stat="beds">{{ stats.beds_available }}</strong>
+        <small>of {{ stats.beds_total }} total beds</small>
+      </div>
+      <div class="monitor-tile amber">
+        <span class="label">Bed occupancy</span>
+        <strong><span data-monitor-stat="occupancy">{{ stats.beds_occupancy }}</span>%</strong>
+        <small>Statewide average</small>
+      </div>
+      <div class="monitor-tile green">
+        <span class="label">Doctors on duty</span>
+        <strong data-monitor-stat="duty">{{ stats.doctors_on_duty }}</strong>
+        <small>OPD clinics running today</small>
+      </div>
+    </div>
+
+    <div class="monitor-board-head">
+      <div>
+        <h2>Hospital-wise live load</h2>
+        <p>Queue figures cover all specialist OPDs at each facility today.</p>
+      </div>
+      <div class="monitor-legend">
+        <span><span class="legend-dot" aria-hidden="true"></span> Normal load</span>
+        <span><span class="legend-dot amber" aria-hidden="true"></span> Busy</span>
+        <span><span class="legend-dot red" aria-hidden="true"></span> High occupancy</span>
+      </div>
+    </div>
+
+    <div class="monitor-grid" id="monitor-grid">
+      {% for h in overview.hospitals %}
+        <article class="monitor-card {% if h.queue.waiting > 30 %}is-busy{% endif %}" data-hospital-id="{{ h.id }}">
+          <div class="monitor-card-head">
+            <div>
+              <span class="district">{{ h.district }}</span>
+              <h3><a href="{{ url_for('pages.hospital_detail', hospital_id=h.id) }}">{{ h.short_name }}</a></h3>
+            </div>
+            <span class="badge badge-success"><span class="dot"></span>Live</span>
+          </div>
+          <div class="monitor-queue">
+            <div class="q is-wait"><strong>{{ h.queue.waiting }}</strong><span>Waiting</span></div>
+            <div class="q"><strong>{{ h.queue.est_wait }}<small style="font-size:11px">m</small></strong><span>Est. wait</span></div>
+            <div class="q is-serve"><strong>{{ h.queue.in_consultation }}</strong><span>In consult</span></div>
+            <div class="q is-done"><strong>{{ h.queue.completed }}</strong><span>Completed</span></div>
+          </div>
+          <div class="monitor-beds">
+            <div>
+              <div class="monitor-bed-head"><span>General beds free</span><strong>{{ h.available_beds }} / {{ h.total_beds }}</strong></div>
+              <div class="progress is-thin {% if h.occupancy > 85 %}is-danger{% elif h.occupancy > 70 %}is-warning{% endif %}"><span style="width: {{ h.occupancy }}%"></span></div>
+            </div>
+            <div>
+              <div class="monitor-bed-head"><span>ICU beds free</span><strong>{{ h.icu_available }} / {{ h.icu_total }}</strong></div>
+              <div class="progress is-thin is-warning"><span style="width: {{ h.icu_occupancy }}%"></span></div>
+            </div>
+          </div>
+          <div class="monitor-card-foot">
+            <span class="monitor-duty"><span class="live-dot" aria-hidden="true"></span>{{ h.on_duty }} doctors on duty</span>
+            <a href="{{ url_for('pages.hospital_detail', hospital_id=h.id) }}">Hospital details →</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    <div class="monitor-footnote">
+      <span aria-hidden="true">ℹ️</span>
+      <span><strong>Demo data notice:</strong> This monitoring board is part of a demonstration project. Figures are simulated and refresh automatically; they are not official government statistics. Bed availability changes quickly — confirm by phone before travelling.</span>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/monitor.js') }}" defer></script>
+{% endblock %}

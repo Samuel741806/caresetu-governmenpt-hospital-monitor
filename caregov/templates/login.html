@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Sign in — CareSetu{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="container">
+    <div class="auth-shell">
+      <aside class="auth-aside">
+        <a class="brand" href="{{ url_for('pages.home') }}">
+          <img class="brand-mark" src="{{ url_for('static', filename='img/logo-mark.svg') }}" width="38" height="38" alt="">
+          <span class="brand-text">
+            <span class="brand-name">CareSetu</span>
+            <span class="brand-sub">Government hospital portal</span>
+          </span>
+        </a>
+        <h2>Your care, one step closer.</h2>
+        <p class="aside-lede">One account for specialist search, free OPD tokens and live queue updates across government hospitals.</p>
+        <ul class="auth-benefits">
+          <li><span class="tick" aria-hidden="true">✓</span> Book free OPD tokens with any listed specialist.</li>
+          <li><span class="tick" aria-hidden="true">✓</span> Track your live position in the queue on the day of visit.</li>
+          <li><span class="tick" aria-hidden="true">✓</span> Keep all your government hospital visits in one place.</li>
+        </ul>
+        <div class="auth-help-box">
+          <div class="box">
+            <strong>Need urgent medical help?</strong>
+            Do not wait for an online token. Visit the nearest government hospital emergency department or call ambulance <strong style="color:#ffd494">108</strong>.
+          </div>
+        </div>
+      </aside>
+
+      <div class="auth-main">
+        <h1>Welcome back</h1>
+        <p class="auth-sub">Sign in to manage your visits and tokens.</p>
+
+        {% if error %}
+          <div class="auth-error mt-16"><span class="mark" aria-hidden="true">!</span><span>{{ error }}</span></div>
+        {% endif %}
+
+        <form class="auth-form" method="post" action="{{ url_for('auth.login') }}{% if next_url %}?next={{ next_url | urlencode }}{% endif %}">
+          {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+          <div class="field">
+            <label for="email">Email address</label>
+            <input class="input" id="email" name="email" type="email" autocomplete="email" required value="{{ email }}" placeholder="you@example.com">
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input class="input" id="password" name="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
+          </div>
+          <button class="btn btn-primary btn-lg btn-block" type="submit">Sign in</button>
+        </form>
+
+        <div class="demo-accounts">
+          <h3>Try a demo account</h3>
+          <div class="demo-account-buttons">
+            <button class="demo-chip" type="button" data-demo-email="patient@caresetu.gov.in" data-demo-password="Patient@123">
+              <strong>Patient</strong> Asha Verma
+            </button>
+            <button class="demo-chip" type="button" data-demo-email="doctor@caresetu.gov.in" data-demo-password="Doctor@123">
+              <strong>Doctor</strong> Dr. Arjun Mehta
+            </button>
+            <button class="demo-chip" type="button" data-demo-email="admin@caresetu.gov.in" data-demo-password="Admin@123">
+              <strong>Admin</strong> Health dept.
+            </button>
+          </div>
+          <p class="auth-note">Click a demo account to fill the form. Passwords: Patient@123 · Doctor@123 · Admin@123</p>
+        </div>
+
+        <div class="auth-foot">
+          New patient? <a href="{{ url_for('auth.register') }}{% if next_url %}?next={{ next_url | urlencode }}{% endif %}">Create an account</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Create patient account — CareSetu{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="container">
+    <div class="auth-shell">
+      <aside class="auth-aside">
+        <a class="brand" href="{{ url_for('pages.home') }}">
+          <img class="brand-mark" src="{{ url_for('static', filename='img/logo-mark.svg') }}" width="38" height="38" alt="">
+          <span class="brand-text">
+            <span class="brand-name">CareSetu</span>
+            <span class="brand-sub">Government hospital portal</span>
+          </span>
+        </a>
+        <h2>Healthcare that meets you where you are.</h2>
+        <p class="aside-lede">Create a free patient account to book government hospital OPD tokens and follow your visit without standing in the dark.</p>
+        <ul class="auth-benefits">
+          <li><span class="tick" aria-hidden="true">✓</span> Search specialists by symptom — no medical jargon needed.</li>
+          <li><span class="tick" aria-hidden="true">✓</span> See estimated wait times before leaving home.</li>
+          <li><span class="tick" aria-hidden="true">✓</span> Manage or cancel tokens from any device.</li>
+        </ul>
+        <div class="auth-help-box">
+          <div class="box">
+            <strong>Free for all patients</strong>
+            Government hospital OPD consultations are free. Never pay an agent or middleman for a token.
+          </div>
+        </div>
+      </aside>
+
+      <div class="auth-main">
+        <h1>Create your account</h1>
+        <p class="auth-sub">Takes less than a minute. Only basic details are needed.</p>
+
+        {% if error %}
+          <div class="auth-error mt-16"><span class="mark" aria-hidden="true">!</span><span>{{ error }}</span></div>
+        {% endif %}
+
+        <form class="auth-form" method="post" action="{{ url_for('auth.register') }}{% if next_url %}?next={{ next_url | urlencode }}{% endif %}">
+          {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+          <div class="form-grid">
+            <div class="field span-2">
+              <label for="name">Full name</label>
+              <input class="input" id="name" name="name" required autocomplete="name" value="{{ form.name }}" placeholder="Asha Verma">
+            </div>
+            <div class="field span-2">
+              <label for="email">Email address</label>
+              <input class="input" id="email" name="email" type="email" required autocomplete="email" value="{{ form.email }}" placeholder="you@example.com">
+            </div>
+            <div class="field span-2">
+              <label for="phone">Mobile number <span class="hint">(optional)</span></label>
+              <input class="input" id="phone" name="phone" type="tel" autocomplete="tel" value="{{ form.phone }}" placeholder="98765 43210">
+            </div>
+            <div class="field">
+              <label for="password">Password</label>
+              <input class="input" id="password" name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="At least 8 characters">
+            </div>
+            <div class="field">
+              <label for="confirm">Confirm password</label>
+              <input class="input" id="confirm" name="confirm" type="password" required minlength="8" autocomplete="new-password" placeholder="Re-enter password">
+            </div>
+          </div>
+          <button class="btn btn-primary btn-lg btn-block" type="submit">Create patient account</button>
+          <p class="auth-note" style="text-align:left;margin-top:0">By registering, you agree to use this demo portal only for sample appointment data. Carry a government photo ID for actual hospital visits.</p>
+        </form>
+
+        <div class="auth-foot">
+          Already registered? <a href="{{ url_for('auth.login') }}{% if next_url %}?next={{ next_url | urlencode }}{% endif %}">Sign in</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

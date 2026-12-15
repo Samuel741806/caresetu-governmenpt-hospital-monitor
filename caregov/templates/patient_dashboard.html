@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}My visits — CareSetu{% endblock %}
+{% block content %}
+
+<section class="dash-band">
+  <div class="container dash-band-inner">
+    <div class="dash-greeting">
+      <span class="avatar avatar-lg tone-{{ g.user.id % 8 }}" aria-hidden="true">{{ g.user.name | initials }}</span>
+      <div>
+        <span class="eyebrow" style="margin-bottom:2px">Patient portal</span>
+        <h1>Namaste, {{ g.user.name.split()[0] }}</h1>
+        <p>{{ today_human }} · Your government hospital visits in one place</p>
+      </div>
+    </div>
+    <div class="dash-actions">
+      <a class="btn btn-secondary" href="{{ url_for('pages.monitor') }}">Live OPD monitor</a>
+      <a class="btn btn-primary" href="{{ url_for('pages.find') }}">Book a new token</a>
+    </div>
+  </div>
+</section>
+
+<div class="container dash-body">
+  <div class="mini-stats">
+    <div class="mini-stat">
+      <span class="label">Upcoming tokens</span>
+      <strong>{{ upcoming | length }}</strong>
+      <small>Active appointments</small>
+    </div>
+    <div class="mini-stat">
+      <span class="label">Visits completed</span>
+      <strong>{{ completed }}</strong>
+      <small>Government OPD visits</small>
+    </div>
+    <div class="mini-stat">
+      <span class="label">Hospitals visited</span>
+      <strong>{{ hospitals_visited }}</strong>
+      <small>Across the hospital network</small>
+    </div>
+    <div class="mini-stat">
+      <span class="label">Cancelled tokens</span>
+      <strong>{{ cancelled_count }}</strong>
+      <small>Released back to queue</small>
+    </div>
+  </div>
+
+  <div class="dash-layout">
+    <div class="dash-main">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Upcoming visits</h2>
+            <p>Your tokens stay live until the consultation is complete</p>
+          </div>
+          <span class="live-refresh console-refresh"><span class="live-dot" aria-hidden="true"></span>Live updates</span>
+        </div>
+        <div class="panel-body" style="display:grid;gap:16px">
+          {% if upcoming %}
+            {% for item in upcoming %}
+              {% set step = {'booked':0, 'checked_in':1, 'in_consultation':2, 'completed':3}.get(item.status, 0) %}
+              <article class="appointment-card {% if item.appointment_date == today_iso %}is-today{% endif %}" data-patient-appointment="{{ item.id }}" data-status="{{ item.status }}">
+                <div class="appt-top">
+                  <span class="when">
+                    {% if item.appointment_date == today_iso %}<span class="live-dot" aria-hidden="true"></span>{% endif %}
+                    {{ item.appointment_date | human_date }}{% if item.appointment_date == today_iso %} · Today{% endif %}
+                  </span>
+                  <span class="badge appt-status-pill badge-{{ status_meta(item.status).tone }}" data-status-slot>
+                    <span class="dot"></span><span data-status-label>{{ status_meta(item.status).label }}</span>
+                  </span>
+                </div>
+                <div class="appt-main">
+                  <div class="token-block">
+                    <span>Token</span>
+                    <strong>{{ item.token_no }}</strong>
+                    <small>{{ item.department }}</small>
+                  </div>
+                  <div class="appt-info">
+                    <h3>{{ item.doctor_name }}</h3>
+                    <p class="dept">{{ item.qualification }} · {{ item.department }}</p>
+                    <p class="hospital">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s7-5.4 7-11a7 7 0 10-14 0c0 5.6 7 11 7 11z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.4" stroke="currentColor" stroke-width="2"/></svg>
+                      {{ item.hospital_name }}
+                    </p>
+                    <p class="text-xs text-muted" style="margin-top:3px">{{ item.room_no }}</p>
+                    {% if item.reason %}
+                      <div class="reason"><strong>Reason:</strong>{{ item.reason }}</div>
+                    {% endif %}
+                  </div>
+                </div>
+
+                <div class="appt-timeline">
+                  <div class="timeline">
+                    {% for label in ['Booked', 'Checked in', 'In consultation', 'Completed'] %}
+                      <div class="timeline-step {% if item.status == 'completed' %}is-done{% elif loop.index0 < step %}is-done{% elif loop.index0 == step %}is-current{% endif %}">
+                        <span class="dot" aria-hidden="true"></span>{{ label }}
+                      </div>
+                    {% endfor %}
+                  </div>
+                </div>
+
+                {% if item.appointment_date == today_iso and item.status in ('booked', 'checked_in', 'in_consultation') %}
+                  <div class="appt-live">
+                    <div class="lq">
+                      <strong data-queue-position>{% if item.status == 'in_consultation' %}Now{% elif item.live.position %}{{ item.live.position }}{% else %}—{% endif %}</strong>
+                      <span>{% if item.status == 'in_consultation' %}You're in the room{% else %}Your position{% endif %}</span>
+                    </div>
+                    <div class="lq">
+                      <strong data-queue-serving>{{ item.live.now_serving or '—' }}</strong>
+                      <span>Now serving</span>
+                    </div>
+                    <div class="lq">
+                      <strong data-queue-wait>{% if item.live.est_wait is not none %}{{ item.live.est_wait }}m{% else %}—{% endif %}</strong>
+                      <span>Estimated wait</span>
+                    </div>
+                  </div>
+                {% endif %}
+
+                <div class="appt-actions">
+                  <span class="hint">
+                    {% if item.appointment_date == today_iso %}
+                      Queue updates live. Reach the OPD 15 minutes before your turn.
+                    {% else %}
+                      Carry a government photo ID. Arrive 15 minutes before the OPD session.
+                    {% endif %}
+                  </span>
+                  <div class="left">
+                    <a class="btn btn-secondary btn-sm" href="{{ url_for('pages.doctor_detail', doctor_id=item.doctor_id) }}">Doctor details</a>
+                    {% if item.status in ('booked', 'checked_in') %}
+                      <button class="btn btn-danger-ghost btn-sm" type="button" data-cancel-appointment="{{ item.id }}">Cancel token</button>
+                    {% endif %}
+                  </div>
+                </div>
+              </article>
+            {% endfor %}
+          {% else %}
+            <div class="empty-state">
+              <span class="icon-tile" aria-hidden="true">🎟️</span>
+              <h3>No upcoming visits</h3>
+              <p>Book a free OPD token with a government specialist. You can search by symptom if you're not sure which department you need.</p>
+              <a class="btn btn-primary" href="{{ url_for('pages.find') }}">Find a specialist</a>
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Visit history</h2>
+            <p>Past government OPD visits linked to this account</p>
+          </div>
+        </div>
+        {% if past %}
+          <div class="table-wrap" style="border:0;border-radius:0">
+            <table class="table">
+              <thead>
+                <tr><th>Date</th><th>Doctor</th><th>Department</th><th>Hospital</th><th>Token</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                {% for item in past %}
+                  <tr>
+                    <td class="num">{{ item.appointment_date | human_date }}</td>
+                    <td><span class="cell-stack"><strong>{{ item.doctor_name }}</strong><span>{{ item.room_no }}</span></span></td>
+                    <td>{{ item.department }}</td>
+                    <td>{{ item.hospital_short }}</td>
+                    <td class="num">#{{ item.token_no }}</td>
+                    <td><span class="badge badge-{{ status_meta(item.status).tone }}">{{ status_meta(item.status).label }}</span></td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="panel-body text-muted text-small">No past visits yet. Your completed consultations will appear here.</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <aside class="dash-side">
+      <div class="panel profile-card">
+        <div class="profile-top">
+          <span class="profile-avatar-lg tone-{{ g.user.id % 8 }}" aria-hidden="true">{{ g.user.name | initials }}</span>
+          <div>
+            <strong>{{ g.user.name }}</strong>
+            <span>Patient · CareSetu account</span>
+          </div>
+        </div>
+        <div class="profile-details">
+          <div class="info-row"><span class="label">Email</span><span class="value" style="word-break:break-word">{{ g.user.email }}</span></div>
+          <div class="info-row"><span class="label">Mobile</span><span class="value">{{ g.user.phone or 'Not added' }}</span></div>
+          <div class="info-row"><span class="label">Member since</span><span class="value">{{ g.user.created_at[:10] | human_date }}</span></div>
+          <div class="info-row"><span class="label">Account type</span><span class="value">Free patient account</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Quick actions</h2></div>
+        <div class="panel-body quick-actions">
+          <a class="quick-action" href="{{ url_for('pages.find') }}"><span aria-hidden="true">🔎</span> Find a specialist <span class="arr" aria-hidden="true">→</span></a>
+          <a class="quick-action" href="{{ url_for('pages.hospitals') }}"><span aria-hidden="true">🏥</span> Browse hospitals <span class="arr" aria-hidden="true">→</span></a>
+          <a class="quick-action" href="{{ url_for('pages.monitor') }}"><span aria-hidden="true">📊</span> Check live OPD load <span class="arr" aria-hidden="true">→</span></a>
+          <a class="quick-action" href="{{ url_for('pages.home') }}"><span aria-hidden="true">🧭</span> Emergency guidance <span class="arr" aria-hidden="true">→</span></a>
+        </div>
+      </div>
+
+      <div class="help-card">
+        <h3>Before you visit</h3>
+        <p>Carry a government photo ID, previous prescriptions and reports. Reach the OPD room 15 minutes before your estimated turn.</p>
+        <div class="hotline">Ambulance <strong>108</strong></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/patient.js') }}" defer></script>
+{% endblock %}
