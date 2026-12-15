@@ -114,7 +114,7 @@ python -m unittest discover -s tests -v
 | Environment variable | Default | Purpose |
 | -------------------- | ------- | ------- |
 | `CARESETU_SECRET_KEY` | generated file | Override the Flask session secret |
-| `DATABASE_URL` | unset | Use PostgreSQL instead of the local SQLite database |
+| `DATABASE_URL` / `POSTGRES_URL` | unset | Use PostgreSQL instead of the local SQLite database |
 | `CARESETU_DEMO` | `1` | Set to `0` to stop generating a demo queue for new days |
 | `CARESETU_HOST` | `127.0.0.1` | Development server host |
 | `CARESETU_PORT` | `5000` | Development server port |
@@ -124,7 +124,8 @@ python -m unittest discover -s tests -v
 
 CareSetu runs as a Flask Python Function and uses Neon Postgres for persistent
 data. Import this repository into Vercel, add the Neon Postgres integration on
-its free plan, and connect it to the project so Vercel supplies `DATABASE_URL`.
+its free plan, and connect it to the project so Vercel supplies `POSTGRES_URL`
+(or configure `DATABASE_URL` yourself).
 Set `CARESETU_SECRET_KEY` as a Vercel environment variable; do not commit it.
 The app creates the PostgreSQL schema and fictional demo records when it starts.
 Static files are copied into Vercel's `public/` directory during the build.
