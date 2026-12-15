@@ -1,6 +1,9 @@
 """Focused tests for the PostgreSQL compatibility layer."""
+import os
 import unittest
+from unittest import mock
 
+from caregov import create_app
 from caregov.db import PostgresConnection, insert_and_get_id
 
 
@@ -49,6 +52,18 @@ class PostgresAdapterTests(unittest.TestCase):
             self.connection.query,
             "INSERT INTO users (name) VALUES (%s) RETURNING id",
         )
+
+    def test_vercel_uses_neon_postgres_url_when_database_url_is_unset(self):
+        env = {
+            "VERCEL": "1",
+            "POSTGRES_URL": "postgresql://example/db",
+            "CARESETU_SECRET_KEY": "test-secret",
+        }
+        with mock.patch.dict(os.environ, env, clear=True):
+            with mock.patch("caregov.db.init_app"):
+                app = create_app()
+
+        self.assertEqual(app.config["DATABASE_URL"], env["POSTGRES_URL"])
 
 
 if __name__ == "__main__":
