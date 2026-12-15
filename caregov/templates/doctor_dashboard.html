@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Doctor console — CareSetu{% endblock %}
+{% block content %}
+
+{% if not doctor %}
+  <div class="container" style="padding:60px 0">
+    <div class="empty-state">
+      <span class="icon-tile" aria-hidden="true">🩺</span>
+      <h3>No doctor profile linked</h3>
+      <p>This account is not linked to a doctor profile yet. Please contact the hospital administrator to connect your login.</p>
+      <a class="btn btn-primary" href="{{ url_for('pages.home') }}">Back to home</a>
+    </div>
+  </div>
+{% else %}
+
+<section class="staff-band">
+  <div class="container staff-band-inner">
+    <div class="staff-id">
+      <span class="avatar avatar-lg" aria-hidden="true">{{ doctor.name | initials }}</span>
+      <div>
+        <span class="eyebrow">Doctor console</span>
+        <h1>Namaste, {{ doctor.name }}</h1>
+        <p>{{ doctor.department }} · {{ doctor.hospital_name }} · {{ doctor.room_no }}</p>
+      </div>
+    </div>
+    <div class="staff-controls">
+      <div class="status-select-wrap">
+        <span class="live-dot" aria-hidden="true"></span>
+        <label for="doctor-status">My status</label>
+        <select class="select" id="doctor-status" aria-label="Set my availability status">
+          <option value="available" {% if doctor.current_status == 'available' %}selected{% endif %}>Available</option>
+          <option value="busy" {% if doctor.current_status == 'busy' %}selected{% endif %}>Consulting</option>
+          <option value="on_break" {% if doctor.current_status == 'on_break' %}selected{% endif %}>On break</option>
+          <option value="on_leave" {% if doctor.current_status == 'on_leave' %}selected{% endif %}>On leave</option>
+        </select>
+      </div>
+      <div class="staff-date">
+        <strong>{{ today_human }}</strong>
+        {% set today_schedule = weekly | selectattr('is_today') | first %}
+        OPD: {{ today_schedule.hours if today_schedule and not today_schedule.closed else 'No OPD scheduled' }}
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container console-body">
+  <div class="console-stat-grid">
+    <div class="console-stat">
+      <span class="label">Tokens today</span>
+      <strong data-doc-stat="total">{{ stats.total }}</strong>
+      <small>Excluding cancellations</small>
+    </div>
+    <div class="console-stat">
+      <span class="label">Patients waiting</span>
+      <strong data-doc-stat="waiting">{{ stats.waiting }}</strong>
+      <small>Booked or checked in</small>
+    </div>
+    <div class="console-stat">
+      <span class="label">Consultations done</span>
+      <strong data-doc-stat="completed">{{ stats.completed }}</strong>
+      <small>Completed today</small>
+    </div>
+    <div class="console-stat">
+      <span class="label">No shows</span>
+      <strong data-doc-stat="no_show">{{ stats.no_show }}</strong>
+      <small>Marked by desk</small>
+    </div>
+  </div>
+
+  <div class="console-layout">
+    <div class="console-main">
+      <section class="now-serving" aria-labelledby="now-serving-title">
+        <div class="now-serving-head">
+          <h2 id="now-serving-title"><span class="live-dot" aria-hidden="true"></span> Now serving</h2>
+          <span class="console-refresh" id="console-updated">Synced just now · auto-refresh</span>
+        </div>
+        <div id="now-serving-content">
+          {% if current %}
+            <div class="now-serving-body">
+              <div class="token-huge">
+                <span>Token</span>
+                <strong>{{ current.token_no }}</strong>
+                <small>IN CONSULTATION</small>
+              </div>
+              <div class="serving-patient">
+                <span class="status-line"><span class="live-dot" aria-hidden="true"></span>In the consulting room</span>
+                <h3>{{ current.patient_name }}</h3>
+                <p class="reason">{{ current.reason or 'General consultation' }}</p>
+                <div class="meta">
+                  <span>Phone: {{ current.patient_phone or 'Not shared' }}</span>
+                  <span>Checked in: {{ current.checked_in_at[11:16] if current.checked_in_at else '—' }}</span>
+                </div>
+              </div>
+              <div class="serving-actions">
+                <button class="btn btn-primary js-call-next" type="button">Complete &amp; call next</button>
+                <button class="btn btn-secondary" type="button" data-appointment-id="{{ current.id }}" data-status="no_show">Mark no-show</button>
+              </div>
+            </div>
+          {% else %}
+            <div class="now-serving-empty">
+              <span class="icon-tile" aria-hidden="true">🪑</span>
+              <div style="flex:1">
+                <h3>Consulting room is clear</h3>
+                <p>When you're ready, call the next patient from the waiting queue. Checked-in patients are prioritised.</p>
+              </div>
+              <button class="btn btn-primary js-call-next" type="button">Call next patient</button>
+            </div>
+          {% endif %}
+        </div>
+      </section>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Today's token queue</h2>
+            <p>{{ stats.total }} tokens issued · {{ stats.waiting }} still waiting</p>
+          </div>
+          <div class="queue-filters" role="group" aria-label="Filter queue">
+            <button class="queue-filter is-active" type="button" data-queue-filter="all">All</button>
+            <button class="queue-filter" type="button" data-queue-filter="waiting">Waiting</button>
+            <button class="queue-filter" type="button" data-queue-filter="completed">Done</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="border:0;border-radius:0">
+          <table class="table queue-list">
+            <thead>
+              <tr><th>Token</th><th>Patient</th><th>Reason</th><th>Status</th><th style="text-align:right">Action</th></tr>
+            </thead>
+            <tbody id="doctor-queue-body">
+              {% for appt in appointments if appt.status != 'cancelled' %}
+                <tr data-appointment-row="{{ appt.id }}" data-status="{{ appt.status }}">
+                  <td>
+                    <span class="token-chip {% if appt.status == 'in_consultation' %}is-current{% elif appt.status == 'completed' %}is-done{% elif appt.status == 'no_show' %}is-no-show{% endif %}">{{ appt.token_no }}</span>
+                  </td>
+                  <td>
+                    <span class="patient-name">{{ appt.patient_name }}</span>
+                    <span class="patient-phone">{{ appt.patient_phone or 'No phone on file' }}</span>
+                  </td>
+                  <td><span class="reason-cell">{{ appt.reason or 'General consultation' }}</span></td>
+                  <td><span class="badge badge-{{ status_meta(appt.status).tone }}">{{ status_meta(appt.status).label }}</span></td>
+                  <td>
+                    <div class="queue-actions">
+                      {% if appt.status == 'booked' %}
+                        <button class="btn btn-secondary btn-sm" type="button" data-appointment-id="{{ appt.id }}" data-status="checked_in">Check in</button>
+                      {% elif appt.status == 'checked_in' %}
+                        <button class="btn btn-primary btn-sm" type="button" data-appointment-id="{{ appt.id }}" data-status="in_consultation">Start</button>
+                      {% elif appt.status == 'in_consultation' %}
+                        <button class="btn btn-secondary btn-sm" type="button" data-appointment-id="{{ appt.id }}" data-status="completed">Complete</button>
+                      {% else %}
+                        <span class="text-xs text-muted">—</span>
+                      {% endif %}
+                    </div>
+                  </td>
+                </tr>
+              {% else %}
+                <tr id="queue-empty-row"><td colspan="5" class="table-empty">No OPD appointments booked for today.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="table-note">Patient details are confidential and visible only to the treating doctor and hospital administration.</div>
+      </div>
+    </div>
+
+    <aside class="console-side">
+      <div class="panel">
+        <div class="panel-head"><div><h2>Today's clinic</h2><p>{{ today_human }}</p></div></div>
+        <div class="panel-body">
+          <div class="info-row"><span class="label">Department</span><span class="value">{{ doctor.department }}</span></div>
+          <div class="info-row"><span class="label">Hospital</span><span class="value">{{ doctor.hospital_short }}</span></div>
+          <div class="info-row"><span class="label">Room</span><span class="value">{{ doctor.room_no }}</span></div>
+          <div class="info-row"><span class="label">OPD hours</span><span class="value">{{ today_schedule.hours if today_schedule and not today_schedule.closed else 'No OPD today' }}</span></div>
+          <div class="info-row"><span class="label">Avg. consult</span><span class="value">{{ doctor.avg_minutes }} minutes</span></div>
+          <a class="btn btn-secondary btn-block btn-sm mt-12" href="{{ url_for('pages.doctor_detail', doctor_id=doctor.id) }}">View public profile</a>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><div><h2>Weekly OPD</h2><p>Your recurring clinic schedule</p></div></div>
+        <div class="panel-body weekly-mini">
+          {% for day in weekly %}
+            <div class="row {% if day.closed %}is-closed{% endif %} {% if day.is_today %}is-today{% endif %}">
+              <span class="day">{{ day.short }}{% if day.is_today %} · today{% endif %}</span>
+              <span class="hrs">{{ day.hours }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Console tips</h2></div>
+        <div class="panel-body console-note">
+          <p><strong>Call next</strong> automatically completes the current consultation, then brings forward the lowest checked-in token.</p>
+          <p class="mt-8">Set your status to <strong>On break</strong> or <strong>On leave</strong> so patients see accurate availability. On leave pauses new online bookings.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+{% block scripts %}
+{% if doctor %}<script src="{{ url_for('static', filename='js/doctor-console.js') }}" defer></script>{% endif %}
+{% endblock %}

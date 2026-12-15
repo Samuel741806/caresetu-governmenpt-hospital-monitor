@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block title %}Administration console — CareSetu{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ url_for('pages.home') }}">Home</a><span class="sep">/</span><span>Admin console</span>
+    </nav>
+    <div class="flex items-center justify-between gap-16" style="flex-wrap:wrap">
+      <div>
+        <span class="eyebrow">State health administration</span>
+        <h1>Hospital operations console</h1>
+        <p class="lede">Monitor OPD load, manage specialist rosters and keep bed availability up to date across the hospital network.</p>
+      </div>
+      <div style="text-align:right">
+        <span class="badge badge-brand badge-lg">Demo administrator</span>
+        <p class="text-small text-muted mt-4" style="margin-top:6px">{{ today_human }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container admin-wrap">
+  <div class="admin-tabs" role="tablist" aria-label="Admin sections">
+    <button class="admin-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-overview" data-admin-tab="overview">Overview</button>
+    <button class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-doctors" data-admin-tab="doctors">Doctors &amp; rosters</button>
+    <button class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-hospitals" data-admin-tab="hospitals">Bed management</button>
+    <button class="admin-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-appointments" data-admin-tab="appointments">Appointments</button>
+  </div>
+
+  <section class="admin-panel is-active" id="panel-overview" role="tabpanel" data-panel="overview">
+    <div class="admin-section">
+      <div class="admin-stat-grid">
+        <div class="admin-stat">
+          <span class="label">Registered patients</span>
+          <strong data-admin-stat="patients">—</strong>
+          <small>Patient accounts</small>
+          <div class="mini-bar"><span style="width:60%"></span></div>
+        </div>
+        <div class="admin-stat">
+          <span class="label">Active doctors</span>
+          <strong data-admin-stat="doctors">—</strong>
+          <small>On specialist roster</small>
+          <div class="mini-bar"><span style="width:45%"></span></div>
+        </div>
+        <div class="admin-stat">
+          <span class="label">Appointments today</span>
+          <strong data-admin-stat="appointments">—</strong>
+          <small><span data-admin-stat="waiting">—</span> patients still waiting</small>
+          <div class="mini-bar"><span style="width:75%"></span></div>
+        </div>
+        <div class="admin-stat">
+          <span class="label">Beds available</span>
+          <strong data-admin-stat="beds">—</strong>
+          <small data-admin-stat="beds-note">Loading occupancy…</small>
+          <div class="mini-bar"><span style="width:70%"></span></div>
+        </div>
+      </div>
+
+      <div class="admin-grid-side">
+        <div class="panel">
+          <div class="panel-head">
+            <div><h2>Hospital operations snapshot</h2><p>Live across all facilities today</p></div>
+            <span class="badge badge-success"><span class="dot"></span>Live</span>
+          </div>
+          <div class="table-wrap" style="border:0;border-radius:0">
+            <table class="table">
+              <thead><tr><th>Hospital</th><th>Waiting</th><th>In consult</th><th>Completed</th><th>Beds free</th><th>On duty</th></tr></thead>
+              <tbody id="admin-hospital-body">
+                <tr><td colspan="6" class="table-empty"><span class="spinner" style="display:inline-block;width:16px;height:16px;border:2px solid #dbe7e3;border-top-color:#0a6b5c;border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle"></span> Loading hospital data…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><div><h2>Doctors on leave</h2><p>Availability warnings</p></div></div>
+          <div class="panel-body" id="admin-on-leave">
+            <p class="text-small text-muted">Loading…</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div><h2>Recent tokens today</h2><p>Latest bookings and status changes</p></div>
+          <a class="panel-link" href="#" data-admin-goto="appointments">View all appointments →</a>
+        </div>
+        <div class="table-wrap" style="border:0;border-radius:0">
+          <table class="table">
+            <thead><tr><th>Token</th><th>Patient</th><th>Doctor</th><th>Department</th><th>Hospital</th><th>Status</th></tr></thead>
+            <tbody id="admin-recent-body">
+              <tr><td colspan="6" class="table-empty">Loading recent bookings…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="admin-panel" id="panel-doctors" role="tabpanel" data-panel="doctors" hidden>
+    <div class="admin-section">
+      <div class="admin-section-head">
+        <div>
+          <h2>Doctors &amp; OPD rosters</h2>
+          <p>Add specialists, adjust availability and review today's load.</p>
+        </div>
+        <div class="admin-actions">
+          <button class="btn btn-primary" type="button" id="add-doctor-btn">+ Add doctor</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head" style="flex-wrap:wrap">
+          <div class="admin-toolbar">
+            <div class="search-bar">
+              <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              <input type="search" id="doctor-search" placeholder="Search doctors, departments…" aria-label="Search doctors">
+            </div>
+            <select class="select" id="doctor-hospital-filter" aria-label="Filter by hospital">
+              <option value="">All hospitals</option>
+              {% for h in hospitals %}<option value="{{ h.id }}">{{ h.short_name }}</option>{% endfor %}
+            </select>
+            <select class="select" id="doctor-status-filter" aria-label="Filter by status">
+              <option value="">Any status</option>
+              <option value="available">Available</option>
+              <option value="busy">Consulting</option>
+              <option value="on_break">On break</option>
+              <option value="on_leave">On leave</option>
+            </select>
+          </div>
+          <span class="text-xs text-muted" id="doctor-count">Loading roster…</span>
+        </div>
+        <div class="table-wrap" style="border:0;border-radius:0">
+          <table class="table doctor-table">
+            <thead>
+              <tr><th>Doctor</th><th>Hospital</th><th>Department</th><th>OPD schedule</th><th>Today</th><th>Status</th><th>Active</th><th></th></tr>
+            </thead>
+            <tbody id="admin-doctors-body">
+              <tr><td colspan="8" class="table-empty">Loading roster…</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-note">Deactivating a doctor hides them from patient search and pauses new bookings. Existing tokens are not cancelled automatically.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="admin-panel" id="panel-hospitals" role="tabpanel" data-panel="hospitals" hidden>
+    <div class="admin-section">
+      <div class="admin-section-head">
+        <div>
+          <h2>Bed management</h2>
+          <p>Keep bed counts current so patients see accurate availability.</p>
+        </div>
+        <a class="btn btn-secondary" href="{{ url_for('pages.monitor') }}">Open public monitor</a>
+      </div>
+      <div class="admin-grid-2" id="admin-hospitals">
+        <div class="loading-block panel" style="grid-column:span 2"><span class="spinner"></span>Loading hospital beds…</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="admin-panel" id="panel-appointments" role="tabpanel" data-panel="appointments" hidden>
+    <div class="admin-section">
+      <div class="admin-section-head">
+        <div>
+          <h2>Appointments</h2>
+          <p>Browse tokens by date, status and hospital.</p>
+        </div>
+        <span class="text-xs text-muted" id="admin-appt-count"></span>
+      </div>
+      <div class="panel">
+        <div class="panel-head" style="flex-wrap:wrap">
+          <div class="admin-toolbar">
+            <input class="input" type="date" id="admin-appt-date" value="{{ today_iso }}" aria-label="Filter appointments by date" style="width:auto;min-height:36px;font-size:12px;padding:5px 9px">
+            <select class="select" id="admin-appt-status" aria-label="Filter appointments by status">
+              <option value="">All statuses</option>
+              <option value="booked">Booked</option>
+              <option value="checked_in">Checked in</option>
+              <option value="in_consultation">In consultation</option>
+              <option value="completed">Completed</option>
+              <option value="no_show">No show</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+            <select class="select" id="admin-appt-hospital" aria-label="Filter appointments by hospital">
+              <option value="">All hospitals</option>
+              {% for h in hospitals %}<option value="{{ h.id }}">{{ h.short_name }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-secondary btn-sm" type="button" id="admin-appt-refresh">Refresh</button>
+          </div>
+        </div>
+        <div class="table-wrap" style="border:0;border-radius:0">
+          <table class="table">
+            <thead><tr><th>Token</th><th>Date</th><th>Patient</th><th>Doctor</th><th>Department</th><th>Hospital</th><th>Reason</th><th>Status</th></tr></thead>
+            <tbody id="admin-appts-body">
+              <tr><td colspan="8" class="table-empty">Loading appointments…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<dialog id="add-doctor-dialog" class="dialog-wide" aria-labelledby="add-doctor-title">
+  <form class="dialog-inner dialog-form" id="add-doctor-form">
+    <div class="dialog-head">
+      <div>
+        <h2 id="add-doctor-title">Add a specialist</h2>
+        <p>Create the public profile and OPD schedule for a new doctor.</p>
+      </div>
+      <button class="dialog-close" type="button" data-dialog-close aria-label="Close dialog">×</button>
+    </div>
+    <div class="admin-form-grid">
+      <div class="field span-2"><label for="nd-name">Full name</label><input class="input" id="nd-name" name="name" required placeholder="Dr. Ananya Raman"></div>
+      <div class="field"><label for="nd-dept">Department</label><select class="select" id="nd-dept" name="department_id" required>{% for dep in departments %}<option value="{{ dep.id }}">{{ dep.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="nd-hospital">Hospital</label><select class="select" id="nd-hospital" name="hospital_id" required>{% for h in hospitals %}<option value="{{ h.id }}">{{ h.short_name }}</option>{% endfor %}</select></div>
+      <div class="field span-2"><label for="nd-qual">Qualification</label><input class="input" id="nd-qual" name="qualification" required placeholder="MD (General Medicine)"></div>
+      <div class="field"><label for="nd-exp">Experience (years)</label><input class="input" id="nd-exp" name="experience_years" type="number" min="0" max="60" value="8"></div>
+      <div class="field"><label for="nd-avg">Avg. consultation (min)</label><input class="input" id="nd-avg" name="avg_minutes" type="number" min="3" max="30" value="8"></div>
+      <div class="field"><label for="nd-email">Email</label><input class="input" id="nd-email" name="email" type="email" placeholder="doctor@caresetu.gov.in"></div>
+      <div class="field"><label for="nd-phone">Phone</label><input class="input" id="nd-phone" name="phone" type="tel" placeholder="044-4000 0000"></div>
+      <div class="field span-2">
+        <span class="field-label">OPD days</span>
+        <div class="check-grid">
+          {% for day in ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'] %}
+            <label class="day-check"><input type="checkbox" name="days" value="{{ loop.index0 }}" {% if loop.index0 < 5 %}checked{% endif %}>{{ day }}</label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="field"><label for="nd-start">OPD start</label><input class="input" id="nd-start" name="start_time" type="time" value="09:00" required></div>
+      <div class="field"><label for="nd-end">OPD end</label><input class="input" id="nd-end" name="end_time" type="time" value="13:00" required></div>
+      <div class="field"><label for="nd-tokens">Daily token limit</label><input class="input" id="nd-tokens" name="max_tokens" type="number" min="5" max="100" value="30"></div>
+      <div class="field"><label for="nd-room">OPD room</label><input class="input" id="nd-room" name="room_no" placeholder="OPD Block A · Room 104"></div>
+      <div class="field span-2"><label for="nd-languages">Languages</label><input class="input" id="nd-languages" name="languages" value="Tamil, English"></div>
+      <div class="field span-2"><label for="nd-bio">Short profile <span class="hint">(optional)</span></label><textarea class="textarea" id="nd-bio" name="bio" rows="2" placeholder="Special interests and approach to care…"></textarea></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" id="add-doctor-submit">Add doctor</button>
+      <button class="btn btn-secondary" type="button" data-dialog-close>Cancel</button>
+      <span class="text-xs text-muted" style="margin-left:auto">A login account can be linked separately.</span>
+    </div>
+  </form>
+</dialog>
+
+{% endblock %}
+{% block scripts %}
+<script>
+  window.CARESETU_ADMIN_BOOT = {{ boot | tojson }};
+  window.CARESETU_TODAY = {{ today_iso | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/admin.js') }}" defer></script>
+{% endblock %}

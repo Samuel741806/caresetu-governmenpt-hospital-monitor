@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}{{ doctor.name }} — {{ doctor.department }} | CareSetu{% endblock %}
+{% block description %}Book a free OPD token with {{ doctor.name }}, {{ doctor.department }} specialist at {{ doctor.hospital_name }}. View OPD days and live queue.{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ url_for('pages.home') }}">Home</a><span class="sep">/</span>
+      <a href="{{ url_for('pages.find') }}">Find doctors</a><span class="sep">/</span>
+      <span>{{ doctor.name }}</span>
+    </nav>
+
+    <div class="doctor-profile">
+      <span class="avatar avatar-xl tone-{{ doctor.id % 8 }}" aria-hidden="true">{{ doctor.name | initials }}</span>
+      <div class="doctor-profile-main">
+        <div class="flex items-center justify-between gap-12" style="flex-wrap:wrap">
+          <div>
+            <h1>{{ doctor.name }}</h1>
+            <p class="qualification">{{ doctor.qualification }} · {{ doctor.experience_years }} years of experience</p>
+          </div>
+          <span class="badge badge-lg badge-{{ status_meta(doctor.current_status).tone }}">
+            <span class="dot"></span>{{ status_meta(doctor.current_status).label }}
+          </span>
+        </div>
+        <div class="dept-line">
+          <span class="dept-tag"><span aria-hidden="true">{{ doctor.department_icon }}</span>{{ doctor.department }}</span>
+          <a href="{{ url_for('pages.hospital_detail', hospital_id=doctor.hospital_id) }}">{{ doctor.hospital_name }}</a>
+          <span>· {{ doctor.district }}</span>
+          <span class="badge badge-brand">Government OPD</span>
+        </div>
+        <div class="profile-stats">
+          <span class="profile-stat"><strong>Free</strong> consultation</span>
+          <span class="profile-stat"><strong>{{ doctor.room_no }}</strong></span>
+          <span class="profile-stat">Languages: <strong>{{ doctor.languages }}</strong></span>
+          <span class="profile-stat">Avg. consult: <strong>{{ doctor.avg_minutes }} min</strong></span>
+        </div>
+        <p class="profile-bio">{{ doctor.bio }}</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-sm">
+  <div class="container">
+    <div class="doctor-detail-layout">
+      <div class="doctor-detail-main">
+
+        <div class="card card-pad">
+          <div class="card-heading">
+            <div>
+              <h2>Weekly OPD schedule</h2>
+              <p>General OPD timings. Tokens are limited per session.</p>
+            </div>
+            <span class="pill">Today · {{ today_human }}</span>
+          </div>
+          <div class="schedule-list">
+            {% for day in weekly %}
+              <div class="schedule-row {% if day.is_today %}is-today{% endif %}">
+                <span class="schedule-day">{{ day.day }}{% if day.is_today %} · today{% endif %}</span>
+                <span class="schedule-hours {% if day.closed %}is-closed{% endif %}">{{ day.hours }}</span>
+                <span class="schedule-tokens">
+                  {% if day.closed %}No OPD{% else %}Up to {{ day.tokens }} tokens{% endif %}
+                </span>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="card card-pad">
+          <div class="card-heading">
+            <div>
+              <h2>Today's live queue</h2>
+              <p>Simulated live view · updates as the doctor calls patients.</p>
+            </div>
+            <span class="badge badge-success"><span class="dot"></span>Live</span>
+          </div>
+          <div class="live-queue-grid">
+            <div class="live-stat is-token">
+              <strong>{{ today_queue.current_token or '—' }}</strong>
+              <span>Now serving</span>
+            </div>
+            <div class="live-stat amber"><strong>{{ today_queue.waiting }}</strong><span>Waiting</span></div>
+            <div class="live-stat green"><strong>{{ today_queue.completed }}</strong><span>Completed</span></div>
+            <div class="live-stat"><strong>{{ today_queue.est_wait }}<small style="font-size:12px"> min</small></strong><span>Est. wait</span></div>
+          </div>
+          <div class="notice notice-muted mt-16">
+            <span aria-hidden="true">ℹ️</span>
+            <span>Token numbers are public; patient names are never shown on this page. Your estimated wait updates when you are signed in.</span>
+          </div>
+        </div>
+
+        <div class="card card-pad">
+          <div class="card-heading">
+            <div>
+              <h2>Hospital &amp; OPD details</h2>
+              <p>{{ doctor.hospital_name }}</p>
+            </div>
+            <a class="text-link text-small" href="{{ url_for('pages.hospital_detail', hospital_id=doctor.hospital_id) }}">Hospital page →</a>
+          </div>
+          <div class="info-row"><span class="label">Address</span><span class="value">{{ doctor.address }}</span></div>
+          <div class="info-row"><span class="label">OPD hours</span><span class="value">{{ doctor.opd_hours }}</span></div>
+          <div class="info-row"><span class="label">OPD room</span><span class="value">{{ doctor.room_no }}</span></div>
+          <div class="info-row"><span class="label">Hospital phone</span><span class="value">{{ doctor.hospital_phone }}</span></div>
+          <div class="info-row"><span class="label">Emergency</span><span class="value">{{ doctor.emergency_phone }} · Ambulance 108</span></div>
+        </div>
+
+        <div class="notice notice-warm">
+          <span aria-hidden="true">🪪</span>
+          <span><strong>What to bring:</strong> a government photo ID (Aadhaar, voter ID, driving licence), any previous prescriptions or reports, and the token confirmation. Arrive 15 minutes before your estimated time.</span>
+        </div>
+
+        {% if related %}
+          <div class="card card-pad">
+            <div class="card-heading">
+              <div><h2>Other {{ doctor.department }} specialists</h2></div>
+              <a class="text-link text-small" href="{{ url_for('pages.find', dept=doctor.department_slug) }}">See all →</a>
+            </div>
+            {% for doc in related %}
+              <a class="related-doctor" href="{{ url_for('pages.doctor_detail', doctor_id=doc.id) }}">
+                <span class="avatar avatar-sm tone-{{ doc.id % 8 }}" aria-hidden="true">{{ doc.name | initials }}</span>
+                <span class="info">
+                  <strong>{{ doc.name }}</strong>
+                  <span>{{ doc.qualification }} · {{ doc.hospital_short }}</span>
+                </span>
+                <span class="badge badge-{{ status_meta(doc.current_status).tone }}">{{ status_meta(doc.current_status).label }}</span>
+              </a>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+
+      <aside>
+        <div class="booking-panel">
+          <div class="booking-head">
+            <h2>Book an OPD token</h2>
+            <p>Free consultation · no online payment</p>
+            <span class="booking-fee">₹0 · FREE</span>
+          </div>
+          <div class="booking-body">
+            <div class="booking-doctor">
+              <span class="avatar avatar-sm tone-{{ doctor.id % 8 }}" aria-hidden="true">{{ doctor.name | initials }}</span>
+              <div>
+                <div class="name">{{ doctor.name }}</div>
+                <div class="sub">{{ doctor.department }} · {{ doctor.hospital_short }}</div>
+              </div>
+            </div>
+
+            {% if existing %}
+              <div class="existing-token">
+                <span class="token-label">Your booked token</span>
+                <div class="token-value">{{ existing.token_no }}</div>
+                <p>{{ existing.appointment_date | human_date }} · {{ existing.status | status_label }}</p>
+              </div>
+              <p class="booking-fineprint">You already have an active token with this doctor. Manage or cancel it from your visits page.</p>
+              <a class="btn btn-primary btn-block" href="{{ url_for('pages.patient_dashboard') }}">Open my visits</a>
+            {% elif g.user and g.user.role == 'patient' %}
+              {% if doctor.current_status == 'on_leave' %}
+                <div class="notice notice-warm">
+                  <span aria-hidden="true">⚠️</span>
+                  <span>This doctor is currently on leave. Online booking is paused — please choose another specialist.</span>
+                </div>
+                <a class="btn btn-secondary btn-block mt-16" href="{{ url_for('pages.find', dept=doctor.department_slug) }}">Find another specialist</a>
+              {% else %}
+                <form id="booking-form" data-doctor-id="{{ doctor.id }}">
+                  <span class="field-label">1. Choose a date</span>
+                  {% if slots %}
+                    <div class="date-options mt-8" role="radiogroup" aria-label="Available OPD dates">
+                      {% set ns = namespace(selected=false) %}
+                      {% for slot in slots %}
+                        <label class="date-option {% if slot.is_full %}is-full{% endif %}">
+                          <input type="radio" name="date" value="{{ slot.iso }}"
+                                 {% if slot.is_full %}disabled{% elif not ns.selected %}checked{% set ns.selected = true %}{% endif %}>
+                          <span class="date-option-body">
+                            {% if slot.is_today %}<span class="today-tag">Today</span>{% endif %}
+                            <span class="dow">{{ slot.short_day }}</span>
+                            <span class="day">{{ slot.day_num }}</span>
+                            <span class="month">{{ slot.month }}</span>
+                            <span class="left {% if slot.remaining <= 5 %}is-low{% endif %}">
+                              {% if slot.is_full %}Full{% else %}{{ slot.remaining }} left{% endif %}
+                            </span>
+                          </span>
+                        </label>
+                      {% endfor %}
+                    </div>
+                  {% else %}
+                    <div class="notice notice-muted mt-8">No OPD sessions are scheduled in the next two weeks.</div>
+                  {% endif %}
+
+                  <div class="field">
+                    <label for="reason">2. Reason for visit <span class="hint">(optional)</span></label>
+                    <textarea class="textarea" id="reason" name="reason" maxlength="300" rows="3" placeholder="Briefly describe your symptoms, e.g. fever for 3 days"></textarea>
+                  </div>
+
+                  <button class="btn btn-primary btn-block" type="submit" id="book-btn" {% if not slots %}disabled{% endif %}>
+                    Confirm free token
+                  </button>
+                  <p class="booking-fineprint">One token per doctor per day. You can cancel from My visits before the consultation starts.</p>
+                </form>
+              {% endif %}
+            {% elif g.user %}
+              <div class="notice notice-muted">
+                <span aria-hidden="true">ℹ️</span>
+                <span>Only patient accounts can book an OPD token. Staff accounts can manage queues from their consoles.</span>
+              </div>
+              <a class="btn btn-secondary btn-block mt-16" href="{% if g.user.role == 'doctor' %}{{ url_for('pages.doctor_dashboard') }}{% else %}{{ url_for('pages.admin_dashboard') }}{% endif %}">
+                Open my console
+              </a>
+            {% else %}
+              <div class="booking-login">
+                <p>Sign in to book a free token for <strong>{{ doctor.name }}</strong>. New patients can register in under a minute.</p>
+                <a class="btn btn-primary btn-block" href="{{ url_for('auth.login', next=login_next) }}">Sign in to book</a>
+                <a class="btn btn-secondary btn-block mt-8" href="{{ url_for('auth.register', next=login_next) }}">Create patient account</a>
+              </div>
+              {% if slots %}
+                <div class="notice notice-muted mt-16">
+                  <span aria-hidden="true">📅</span>
+                  <span>Next available: <strong>{{ slots[0].human }}</strong> · {{ slots[0].start_label }} – {{ slots[0].end_label }}</span>
+                </div>
+              {% endif %}
+            {% endif %}
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<dialog id="booking-dialog" aria-labelledby="booking-dialog-title">
+  <div class="dialog-inner booking-success">
+    <div class="token-seal">
+      <span>Your token</span>
+      <strong id="success-token">—</strong>
+      <small>OPD TOKEN</small>
+    </div>
+    <h2 id="booking-dialog-title" style="font-size:23px">Token confirmed</h2>
+    <p class="text-muted text-small mt-4">Please carry a government photo ID and arrive 15 minutes early.</p>
+    <div class="dialog-summary">
+      <div><span>Doctor</span><strong id="success-doctor">—</strong></div>
+      <div><span>Hospital</span><strong id="success-hospital">—</strong></div>
+      <div><span>Date</span><strong id="success-date">—</strong></div>
+      <div><span>Est. wait today</span><strong id="success-wait">—</strong></div>
+      <div><span>Queue position</span><strong id="success-position">—</strong></div>
+    </div>
+    <div class="dialog-actions">
+      <a class="btn btn-primary" href="{{ url_for('pages.patient_dashboard') }}">Track in my visits</a>
+      <button class="btn btn-secondary" type="button" data-dialog-close>Done</button>
+    </div>
+  </div>
+</dialog>
+
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/booking.js') }}" defer></script>
+{% endblock %}
