@@ -1,0 +1,264 @@
+{% extends "base.html" %}
+{% block title %}CareSetu — Find government hospital doctors & specialists{% endblock %}
+{% block content %}
+
+<section class="hero">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <span class="hero-kicker"><span class="live-dot" aria-hidden="true"></span> Free OPD care across {{ stats.hospital_count }} government hospitals</span>
+      <h1>Find the <span class="hero-highlight">right specialist</span>, without the runaround.</h1>
+      <p class="hero-lede">
+        Search by symptom, specialty or hospital. Check live OPD queues and bed availability,
+        then book a free token for your visit — all in one place.
+      </p>
+
+      <form class="hero-search" action="{{ url_for('pages.find') }}" method="get" role="search">
+        <div class="hero-search-input">
+          <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+            <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <label class="sr-only" for="hero-q">Search symptoms, specialties or doctors</label>
+          <input id="hero-q" type="search" name="q" placeholder="Try “chest pain” or “child fever”">
+        </div>
+        <div class="hero-search-select">
+          <label class="sr-only" for="hero-district">Filter by district</label>
+          <select class="select" id="hero-district" name="district">
+            <option value="">All districts</option>
+            {% for d in districts %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
+          </select>
+        </div>
+        <button class="btn btn-accent" type="submit">
+          Search <span aria-hidden="true">→</span>
+        </button>
+      </form>
+
+      <div class="hero-chips">
+        <span>Popular:</span>
+        <a class="chip" href="{{ url_for('pages.find', q='chest pain') }}">Chest pain</a>
+        <a class="chip" href="{{ url_for('pages.find', q='child fever') }}">Child fever</a>
+        <a class="chip" href="{{ url_for('pages.find', q='back pain') }}">Back pain</a>
+        <a class="chip" href="{{ url_for('pages.find', q='skin rash') }}">Skin rash</a>
+        <a class="chip" href="{{ url_for('pages.find', q='pregnancy') }}">Pregnancy care</a>
+        <a class="chip" href="{{ url_for('pages.find', dept='ophthalmology') }}">Eye check</a>
+      </div>
+
+      <div class="hero-stat-row">
+        <div class="hero-stat"><strong>{{ stats.hospital_count }}</strong><span>Government hospitals</span></div>
+        <div class="hero-stat"><strong>{{ stats.doctor_count }}</strong><span>Specialists on roster</span></div>
+        <div class="hero-stat"><strong>{{ stats.tokens_served }}</strong><span>Tokens served today</span></div>
+        <div class="hero-stat"><strong>{{ stats.beds_available }}</strong><span>Beds available now</span></div>
+      </div>
+    </div>
+
+    <aside class="hero-aside" aria-label="Live hospital snapshot">
+      <div class="hero-live">
+        <div class="hero-live-head">
+          <span class="label"><span class="live-dot" aria-hidden="true"></span> Live service snapshot</span>
+          <span class="time">{{ today_human }}</span>
+        </div>
+        <div class="hero-metrics">
+          <div class="hero-metric"><strong>{{ stats.waiting }}</strong><span>Patients waiting</span></div>
+          <div class="hero-metric"><strong>{{ stats.consulting }}</strong><span>In consultation</span></div>
+          <div class="hero-metric"><strong>{{ stats.beds_available }}</strong><span>Beds free</span></div>
+        </div>
+        <div class="hero-hospital-list">
+          {% for h in overview.hospitals[:2] %}
+            <a class="hero-hospital-row" href="{{ url_for('pages.hospital_detail', hospital_id=h.id) }}">
+              <span>
+                <span class="name">{{ h.short_name }}</span>
+                <span class="meta">{{ h.on_duty }} doctors on duty · {{ h.available_beds }} beds free</span>
+              </span>
+              <span class="wait">{{ h.queue.waiting }} waiting</span>
+            </a>
+          {% endfor %}
+        </div>
+        <a class="hero-live-link" href="{{ url_for('pages.monitor') }}">
+          Open the live hospital monitor <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Specialist directory</span>
+        <h2>Find care by specialty or symptom</h2>
+        <p>Every listed OPD is a government service. Choose a specialty to see doctors, hospital locations and the next available appointment.</p>
+      </div>
+      <a class="text-link" href="{{ url_for('pages.find') }}">Browse all 20 specialties <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="specialty-grid">
+      {% for dep in departments[:12] %}
+        <a class="specialty-card" href="{{ url_for('pages.find', dept=dep.slug) }}">
+          <span class="icon-tile" aria-hidden="true">{{ dep.icon }}</span>
+          <span class="specialty-body">
+            <h3>{{ dep.name }}</h3>
+            <span>{{ dep.doctor_count }} specialist{{ '' if dep.doctor_count == 1 else 's' }}</span>
+          </span>
+          <span class="specialty-arrow" aria-hidden="true">→</span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section section-tint">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Live OPD pulse</span>
+        <h2>Check the queue before you travel</h2>
+        <p>Waiting counts, doctors on duty and bed availability refresh throughout the day. Figures below are a simulated live view.</p>
+      </div>
+      <a class="text-link" href="{{ url_for('pages.monitor') }}">See all hospitals live <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="live-hospital-grid">
+      {% for h in overview.hospitals[:3] %}
+        <a class="live-hospital-card" href="{{ url_for('pages.hospital_detail', hospital_id=h.id) }}">
+          <div class="flex items-center justify-between gap-8">
+            <span class="district">{{ h.district }}</span>
+            <span class="badge badge-success"><span class="dot"></span>Live</span>
+          </div>
+          <h3>{{ h.short_name }}</h3>
+          <div class="live-hospital-metrics">
+            <div class="metric amber"><strong>{{ h.queue.waiting }}</strong><span>Waiting</span></div>
+            <div class="metric"><strong>{{ h.queue.est_wait }}<small>m</small></strong><span>Est. wait</span></div>
+            <div class="metric"><strong>{{ h.available_beds }}</strong><span>Beds free</span></div>
+          </div>
+          <div class="occupancy-block">
+            <div class="occupancy-head"><span>Bed occupancy</span><strong>{{ h.occupancy }}%</strong></div>
+            <div class="progress {% if h.occupancy > 85 %}is-danger{% elif h.occupancy > 70 %}is-warning{% endif %}">
+              <span style="width: {{ h.occupancy }}%"></span>
+            </div>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Simple &amp; free</span>
+        <h2>A token in three steps</h2>
+        <p>No agent, no queue guesswork. Just search, choose and carry a government ID.</p>
+      </div>
+    </div>
+    <div class="steps-grid">
+      <article class="step-card">
+        <span class="icon-tile" aria-hidden="true">🔎</span>
+        <h3>Describe what you need</h3>
+        <p>Search a symptom like “knee pain”, pick a specialty, or look up a doctor by name and hospital.</p>
+        <span class="step-note">Symptom-aware search</span>
+      </article>
+      <article class="step-card">
+        <span class="icon-tile amber" aria-hidden="true">📅</span>
+        <h3>Choose a hospital &amp; time</h3>
+        <p>Compare live queues, bed availability and OPD days. Book the next free token that works for you.</p>
+        <span class="step-note">Free OPD consultation</span>
+      </article>
+      <article class="step-card">
+        <span class="icon-tile blue" aria-hidden="true">🎟️</span>
+        <h3>Track your token</h3>
+        <p>Follow your queue position from <strong>My visits</strong>, then arrive 15 minutes before the estimated time.</p>
+        <span class="step-note">Live token tracking</span>
+      </article>
+    </div>
+  </div>
+</section>
+
+{% if today_doctors %}
+<section class="section section-tint">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">On OPD duty today</span>
+        <h2>Specialists holding clinic today</h2>
+        <p>{{ today_human }} · Consultations are free at all listed government hospitals.</p>
+      </div>
+      <a class="text-link" href="{{ url_for('pages.find') }}">View all doctors <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="today-grid">
+      {% for item in today_doctors %}
+        {% set doc = item.doctor %}
+        <a class="today-card" href="{{ url_for('pages.doctor_detail', doctor_id=doc.id) }}">
+          <span class="avatar tone-{{ doc.id % 8 }}" aria-hidden="true">{{ doc.name | initials }}</span>
+          <span class="today-body">
+            <h3>{{ doc.name }}</h3>
+            <p>{{ doc.department }} · {{ doc.hospital_short }}, {{ doc.district }}</p>
+            <span class="today-slot">
+              <span class="badge badge-{{ status_meta(doc.current_status).tone }}">{{ status_meta(doc.current_status).label }}</span>
+              {% if item.slot %}
+                <span class="slot-time">Next OPD {{ item.slot.human }} · {{ item.slot.start_label }}</span>
+              {% endif %}
+            </span>
+          </span>
+          <span class="specialty-arrow" aria-hidden="true">→</span>
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">Across the state</span>
+        <h2>Government hospitals near you</h2>
+        <p>Multi-specialty and district hospitals with emergency services, diagnostics and free OPD care.</p>
+      </div>
+      <a class="text-link" href="{{ url_for('pages.hospitals') }}">All hospitals <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="hospital-preview-grid">
+      {% for h in hospitals %}
+        {% set live = live_by_id.get(h.id) %}
+        <article class="hospital-card">
+          <div class="hospital-card-top">
+            <span class="district">{{ h.district }}</span>
+            <h3><a href="{{ url_for('pages.hospital_detail', hospital_id=h.id) }}">{{ h.name }}</a></h3>
+            <p>{{ h.address }}</p>
+            <div class="hospital-tags">
+              {% for tag in h.highlights | fromjson if loop.index <= 3 %}
+                <span>{{ tag }}</span>
+              {% endfor %}
+            </div>
+          </div>
+          <div class="hospital-card-stats">
+            <div class="stat"><strong>{{ h.available_beds }}</strong><span>Beds free</span></div>
+            <div class="stat"><strong>{{ h.doctor_count }}</strong><span>Doctors</span></div>
+            <div class="stat"><strong>{{ live.queue.waiting if live else '—' }}</strong><span>Waiting now</span></div>
+          </div>
+          <div class="hospital-card-foot">
+            <span>OPD: {{ h.opd_hours }}</span>
+            <a href="{{ url_for('pages.hospital_detail', hospital_id=h.id) }}">Details →</a>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section-sm">
+  <div class="container">
+    <div class="cta-band">
+      <div>
+        <h2>Hospital teams: see every OPD and bed at a glance.</h2>
+        <p>Doctors can run their token queue, and administrators can monitor footfall, bed availability and staffing across facilities.</p>
+      </div>
+      <div class="cta-actions">
+        <a class="btn btn-accent" href="{{ url_for('pages.doctor_dashboard') }}">Doctor console</a>
+        <a class="btn btn-secondary" href="{{ url_for('pages.admin_dashboard') }}">Monitoring console</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

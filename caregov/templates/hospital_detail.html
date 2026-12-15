@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% block title %}{{ hospital.short_name }} — {{ hospital.district }} | CareSetu{% endblock %}
+{% block description %}{{ hospital.name }} — OPD timings, specialist departments, bed availability and live queue at a government hospital.{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ url_for('pages.home') }}">Home</a><span class="sep">/</span>
+      <a href="{{ url_for('pages.hospitals') }}">Hospitals</a><span class="sep">/</span>
+      <span>{{ hospital.short_name }}</span>
+    </nav>
+
+    <div class="hospital-hero">
+      <div>
+        <span class="eyebrow" style="margin-bottom:5px">{{ hospital.district }}, {{ hospital.city }}</span>
+        <h1>{{ hospital.name }}</h1>
+        <p class="addr">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s7-5.4 7-11a7 7 0 10-14 0c0 5.6 7 11 7 11z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.4" stroke="currentColor" stroke-width="2"/></svg>
+          {{ hospital.address }}
+        </p>
+        <p class="desc">{{ hospital.description }}</p>
+        <div class="hospital-highlights">
+          {% for tag in highlights %}<span>{{ tag }}</span>{% endfor %}
+        </div>
+      </div>
+      <div class="hospital-contact-card">
+        <div class="info-row"><span class="label">OPD hours</span><span class="value">{{ hospital.opd_hours }}</span></div>
+        <div class="info-row"><span class="label">Reception</span><span class="value">{{ hospital.phone }}</span></div>
+        <div class="info-row"><span class="label">Emergency</span><span class="value">{{ hospital.emergency_phone }}</span></div>
+        <div class="info-row"><span class="label">Ambulance</span><span class="value">108</span></div>
+        <div class="info-row"><span class="label">Today</span><span class="value">{{ today_human }}</span></div>
+        <a class="btn btn-primary btn-block mt-8" href="{{ url_for('pages.find', hospital=hospital.id) }}">Find a doctor here</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-sm">
+  <div class="container">
+    <div class="hospital-overview-grid">
+      <div class="overview-tile">
+        <span class="label">Beds available</span>
+        <strong>{{ live.available_beds }} <small style="font-size:12px;color:var(--faint)">/ {{ live.total_beds }}</small></strong>
+        <div class="progress is-thin mt-8 {% if live.occupancy > 85 %}is-danger{% elif live.occupancy > 70 %}is-warning{% endif %}"><span style="width: {{ live.occupancy }}%"></span></div>
+        <small>{{ live.occupancy }}% occupied</small>
+      </div>
+      <div class="overview-tile">
+        <span class="label">ICU beds free</span>
+        <strong>{{ live.icu_available }} <small style="font-size:12px;color:var(--faint)">/ {{ live.icu_total }}</small></strong>
+        <div class="progress is-thin mt-8 is-warning"><span style="width: {{ live.icu_occupancy }}%"></span></div>
+        <small>{{ live.icu_occupancy }}% ICU occupied</small>
+      </div>
+      <div class="overview-tile">
+        <span class="label">Patients waiting now</span>
+        <strong>{{ live.queue.waiting }}</strong>
+        <small>{{ live.queue.in_consultation }} in consultation · ~{{ live.queue.est_wait }} min wait</small>
+      </div>
+      <div class="overview-tile">
+        <span class="label">Doctors on duty</span>
+        <strong>{{ live.on_duty }} <small style="font-size:12px;color:var(--faint)">/ {{ live.doctor_count }}</small></strong>
+        <small>{{ live.queue.completed }} tokens completed today</small>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section-sm" style="padding-top:0">
+  <div class="container">
+    <div class="hospital-detail-layout">
+      <div class="dash-main">
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Departments &amp; specialists</h2>
+              <p>{{ groups | length }} specialist departments at this hospital</p>
+            </div>
+            <a class="panel-link" href="{{ url_for('pages.find', hospital=hospital.id) }}">All doctors →</a>
+          </div>
+          <div class="panel-body">
+            {% for dept_name, group in groups.items() %}
+              <div class="dept-group">
+                <div class="dept-group-head">
+                  <span class="icon-tile" style="width:32px;height:32px;font-size:15px;border-radius:9px" aria-hidden="true">{{ group.icon }}</span>
+                  <h3>{{ dept_name }}</h3>
+                  <span class="count">{{ group.doctors | length }} doctor{{ '' if group.doctors | length == 1 else 's' }}</span>
+                </div>
+                {% for doc in group.doctors %}
+                  <div class="dept-doctor-row">
+                    <span class="avatar avatar-sm tone-{{ doc.id % 8 }}" aria-hidden="true">{{ doc.name | initials }}</span>
+                    <div class="info">
+                      <a href="{{ url_for('pages.doctor_detail', doctor_id=doc.id) }}"><strong>{{ doc.name }}</strong></a>
+                      <span>{{ doc.qualification }} · {{ doc.experience_years }} yrs · {{ doc.room_no }}</span>
+                    </div>
+                    <span class="badge badge-{{ status_meta(doc.current_status).tone }}">{{ status_meta(doc.current_status).label }}</span>
+                    <a class="btn btn-secondary btn-sm" href="{{ url_for('pages.doctor_detail', doctor_id=doc.id) }}">Book</a>
+                  </div>
+                {% endfor %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="card card-pad">
+          <div class="card-heading">
+            <div><h2>Facilities &amp; services</h2><p>Available at this government facility</p></div>
+          </div>
+          <div class="chip-row">
+            {% for tag in highlights %}<span class="chip" style="cursor:default">✓ {{ tag }}</span>{% endfor %}
+            <span class="chip" style="cursor:default">✓ Free OPD</span>
+            <span class="chip" style="cursor:default">✓ On-site pharmacy</span>
+          </div>
+          <div class="notice notice-muted mt-16">
+            <span aria-hidden="true">ℹ️</span>
+            <span>Emergency services operate 24×7. For ambulance support call <strong>108</strong>. Carry a government photo ID for OPD registration.</span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="dash-side">
+        <div class="panel" data-hospital-id="{{ hospital.id }}" id="hospital-live">
+          <div class="panel-head">
+            <div>
+              <h2 class="live-board-head">Live OPD board <span class="live-dot" aria-hidden="true"></span></h2>
+              <p class="live-updated" id="live-updated">Updated just now · auto-refresh on</p>
+            </div>
+            <button class="refresh-btn" type="button" id="queue-refresh" aria-label="Refresh live queue">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 10-2.3 5.7M20 5v6h-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="panel-body flush" style="max-height:430px;overflow-y:auto">
+            <table class="queue-table">
+              <thead><tr><th>Department / doctor</th><th>Now</th><th>Wait</th></tr></thead>
+              <tbody id="hospital-queue-body">
+                {% for row in queue_rows %}
+                  <tr class="{% if not row.queue.current_token %}is-idle{% endif %}">
+                    <td class="doc-cell">
+                      <strong>{{ row.name }}</strong>
+                      <span>{{ row.department }}</span>
+                    </td>
+                    <td class="token-now">{{ row.queue.current_token or '—' }}</td>
+                    <td class="waiting">{{ row.queue.waiting }} <span class="text-muted">· {{ row.queue.est_wait }}m</span></td>
+                  </tr>
+                {% else %}
+                  <tr><td colspan="3" class="table-empty">No OPD clinics scheduled today.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          <div class="table-note">Token numbers only. Patient details stay confidential.</div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><div><h2>Bed availability</h2><p>Updated by hospital administration</p></div></div>
+          <div class="panel-body bed-panel">
+            <div class="bed-metric">
+              <div class="bed-head"><span>General beds</span><strong>{{ live.available_beds }} free</strong></div>
+              <div class="progress {% if live.occupancy > 85 %}is-danger{% elif live.occupancy > 70 %}is-warning{% endif %}"><span style="width: {{ live.occupancy }}%"></span></div>
+              <div class="bed-sub">{{ live.total_beds - live.available_beds }} of {{ live.total_beds }} beds occupied · {{ live.occupancy }}%</div>
+            </div>
+            <div class="bed-metric">
+              <div class="bed-head"><span>ICU beds</span><strong>{{ live.icu_available }} free</strong></div>
+              <div class="progress is-warning"><span style="width: {{ live.icu_occupancy }}%"></span></div>
+              <div class="bed-sub">{{ live.icu_total - live.icu_available }} of {{ live.icu_total }} ICU beds occupied</div>
+            </div>
+            <div class="notice notice-muted">
+              <span aria-hidden="true">📞</span>
+              <span>Bed availability changes quickly. Call the hospital reception before travelling for admission.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="help-card">
+          <h3>Emergency? Don't wait for a token.</h3>
+          <p>For chest pain, breathing difficulty, heavy bleeding, stroke symptoms or serious injury, go straight to the emergency department.</p>
+          <div class="hotline">Ambulance <strong>108</strong> · Helpline 104</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/hospital.js') }}" defer></script>
+{% endblock %}

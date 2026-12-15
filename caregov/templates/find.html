@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}Find a doctor or specialist — CareSetu{% endblock %}
+{% block description %}Search government hospital doctors by symptom, specialty, district, hospital or OPD day.{% endblock %}
+{% block content %}
+
+<section class="page-hero">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <a href="{{ url_for('pages.home') }}">Home</a><span class="sep">/</span><span>Find doctors</span>
+    </nav>
+    <span class="eyebrow">Doctor &amp; specialist search</span>
+    <h1>Find the right government specialist</h1>
+    <p class="lede">Search by symptom, specialty, doctor name, hospital or district. All OPD consultations at government hospitals are free.</p>
+
+    <form class="filter-panel mt-24" method="get" action="{{ url_for('pages.find') }}" role="search">
+      <div class="filter-grid">
+        <div class="field">
+          <label for="q">Symptom, specialty or doctor</label>
+          <div class="search-bar">
+            <svg class="search-icon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+              <path d="M20 20l-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+            <input id="q" name="q" type="search" value="{{ q }}" placeholder="Try “knee pain”, “thyroid”, or a doctor's name">
+          </div>
+        </div>
+        <div class="field">
+          <label for="district">District</label>
+          <select class="select" id="district" name="district">
+            <option value="">All districts</option>
+            {% for d in districts %}
+              <option value="{{ d }}" {% if district == d %}selected{% endif %}>{{ d }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="hospital">Hospital</label>
+          <select class="select" id="hospital" name="hospital">
+            <option value="">All hospitals</option>
+            {% for h in hospitals %}
+              <option value="{{ h.id }}" {% if hospital_id == h.id %}selected{% endif %}>{{ h.short_name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="day">OPD day</label>
+          <select class="select" id="day" name="day">
+            <option value="">Any day</option>
+            {% for label in day_labels %}
+              <option value="{{ loop.index0 }}" {% if day == loop.index0 %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button class="btn btn-primary" type="submit">Search doctors</button>
+      </div>
+      <div class="filter-reset">
+        <a class="text-link text-small" href="{{ url_for('pages.find') }}">Clear all filters</a>
+      </div>
+    </form>
+
+    <div class="specialty-strip mt-16" aria-label="Filter by specialty">
+      <a class="chip {% if not dept_slug %}is-active{% endif %}" href="{{ url_for('pages.find', q=q or none, hospital=hospital_id or none, district=district or none, day=day) }}">All specialties</a>
+      {% for dep in departments %}
+        <a class="chip {% if dept_slug == dep.slug %}is-active{% endif %}"
+           href="{{ url_for('pages.find', dept=dep.slug, q=q or none, hospital=hospital_id or none, district=district or none, day=day) }}">
+          <span aria-hidden="true">{{ dep.icon }}</span>{{ dep.name }}
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section-sm">
+  <div class="container">
+    <div class="results-head">
+      <div>
+        <h2>{{ total }} specialist{{ '' if total == 1 else 's' }} found</h2>
+        <p>
+          {% if active_dept %}{{ active_dept.name }}{% endif %}
+          {% if q %} · results for “{{ q }}”{% endif %}
+          {% if district %} · {{ district }}{% endif %}
+          {% if day is not none %} · available on {{ day_labels[day] }}{% endif %}
+        </p>
+      </div>
+      {% if doctors %}
+        <span class="text-xs text-muted">Showing doctors with upcoming OPDs first</span>
+      {% endif %}
+    </div>
+
+    {% if doctors %}
+      <div class="results-grid">
+        {% for item in doctors %}
+          {% set doc = item.doctor %}
+          {% set slot = item.next_slot %}
+          <article class="doctor-result">
+            <div class="doctor-result-main">
+              <span class="avatar tone-{{ doc.id % 8 }}" aria-hidden="true">{{ doc.name | initials }}</span>
+              <div class="doctor-result-body">
+                <div class="doctor-result-top">
+                  <div>
+                    <h3><a href="{{ url_for('pages.doctor_detail', doctor_id=doc.id) }}">{{ doc.name }}</a></h3>
+                    <p class="doctor-qual">{{ doc.qualification }} · {{ doc.experience_years }} yrs exp.</p>
+                  </div>
+                  <span class="badge badge-{{ status_meta(doc.current_status).tone }}">
+                    <span class="dot"></span>{{ status_meta(doc.current_status).label }}
+                  </span>
+                </div>
+                <span class="dept-tag"><span aria-hidden="true">{{ doc.department_icon }}</span>{{ doc.department }}</span>
+                <div class="doctor-meta">
+                  <span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 21s7-5.4 7-11a7 7 0 10-14 0c0 5.6 7 11 7 11z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.4" stroke="currentColor" stroke-width="2"/></svg>
+                    {{ doc.hospital_short }}, {{ doc.district }}
+                  </span>
+                  <span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                    {{ doc.languages }}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <div class="doctor-result-foot">
+              {% if slot %}
+                <div class="next-opd">
+                  <span class="cal"><strong>{{ slot.day_num }}</strong><span>{{ slot.month }}</span></span>
+                  <span class="when">
+                    Next OPD · {{ slot.short_day }}{% if slot.is_today %} (today){% endif %}
+                    <span>{{ slot.start_label }} – {{ slot.end_label }}
+                      {% if slot.remaining > 0 %}<em>· {{ slot.remaining }} tokens left</em>{% else %}· Full{% endif %}
+                    </span>
+                  </span>
+                </div>
+              {% else %}
+                <span class="text-small text-muted">No upcoming OPD scheduled</span>
+              {% endif %}
+              <a class="btn btn-secondary btn-sm" href="{{ url_for('pages.doctor_detail', doctor_id=doc.id) }}">View &amp; book</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <span class="icon-tile" aria-hidden="true">🔎</span>
+        <h3>No specialists matched that search</h3>
+        <p>Try a broader symptom, remove a filter, or browse by specialty below. For emergencies, call 108 or visit the nearest government hospital immediately.</p>
+        <div class="chip-row" style="justify-content:center">
+          <a class="chip" href="{{ url_for('pages.find') }}">Clear filters</a>
+          <a class="chip" href="{{ url_for('pages.find', q='fever') }}">Fever</a>
+          <a class="chip" href="{{ url_for('pages.find', q='chest pain') }}">Chest pain</a>
+          <a class="chip" href="{{ url_for('pages.find', dept='paediatrics') }}">Child care</a>
+          <a class="chip" href="{{ url_for('pages.find', dept='orthopaedics') }}">Bone &amp; joint</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+{% endblock %}
