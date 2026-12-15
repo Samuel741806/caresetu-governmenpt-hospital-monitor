@@ -417,7 +417,7 @@ def hospital_queue_rows(db, hospital_id):
            JOIN departments dep ON dep.id = d.department_id
            JOIN schedules s ON s.doctor_id = d.id AND s.day_of_week = ?
            WHERE d.hospital_id = ? AND d.is_active = 1
-           GROUP BY d.id
+           GROUP BY d.id, dep.name
            ORDER BY dep.name, d.name""",
         (date.today().weekday(), hospital_id),
     ).fetchall()

@@ -26,15 +26,37 @@ def _get_secret_key(instance_path):
 
 
 def create_app(test_config=None):
-    app = Flask(__name__, instance_relative_config=True)
-    os.makedirs(app.instance_path, exist_ok=True)
+    is_vercel = os.environ.get("VERCEL") == "1"
+    database_url = os.environ.get("DATABASE_URL")
+    secret_key = os.environ.get("CARESETU_SECRET_KEY")
+    if is_vercel:
+        missing = [
+            name for name, value in (
+                ("DATABASE_URL", database_url),
+                ("CARESETU_SECRET_KEY", secret_key),
+            ) if not value
+        ]
+        if missing:
+            raise RuntimeError(
+                "Missing required Vercel environment variable(s): "
+                + ", ".join(missing)
+            )
+
+    app = Flask(
+        __name__,
+        instance_relative_config=True,
+    )
+    if not is_vercel:
+        os.makedirs(app.instance_path, exist_ok=True)
 
     app.config.from_mapping(
-        SECRET_KEY=_get_secret_key(app.instance_path),
+        SECRET_KEY=secret_key or _get_secret_key(app.instance_path),
         DATABASE=os.path.join(app.instance_path, "caresetu.sqlite"),
+        DATABASE_URL=database_url,
         DEMO_MODE=os.environ.get("CARESETU_DEMO", "1") != "0",
         PERMANENT_SESSION_LIFETIME=timedelta(days=7),
         SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SECURE=is_vercel,
         SESSION_COOKIE_SAMESITE="Lax",
     )
     if test_config:

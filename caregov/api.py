@@ -5,7 +5,7 @@ from datetime import date, datetime, timedelta
 from flask import Blueprint, g, jsonify, request
 
 from . import services
-from .db import get_db
+from .db import get_db, insert_and_get_id
 
 bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -204,7 +204,8 @@ def book_appointment():
            WHERE doctor_id = ? AND appointment_date = ?""",
         (doctor_id, str(appointment_date)),
     ).fetchone()["next"]
-    cur = db.execute(
+    appointment_id = insert_and_get_id(
+        db,
         """INSERT INTO appointments
            (doctor_id, hospital_id, patient_id, appointment_date, token_no, status,
             reason, created_at)
@@ -224,7 +225,7 @@ def book_appointment():
            JOIN departments dep ON dep.id = d.department_id
            JOIN hospitals h ON h.id = a.hospital_id
            WHERE a.id = ?""",
-        (cur.lastrowid,),
+        (appointment_id,),
     ).fetchone()
     live = services.appointment_queue_info(db, appt)
     return jsonify(
@@ -668,7 +669,8 @@ def admin_create_doctor():
         return error("Daily token limit must be 5–100.")
 
     now = _now()
-    cur = db.execute(
+    doctor_id = insert_and_get_id(
+        db,
         """INSERT INTO doctors
            (name, department_id, hospital_id, qualification, experience_years,
             languages, bio, room_no, phone, email, current_status, avg_minutes,
@@ -679,7 +681,6 @@ def admin_create_doctor():
          room_no or "OPD Block · Room TBA", phone or None, email or None,
          avg_minutes, now),
     )
-    doctor_id = cur.lastrowid
     for day in days:
         db.execute(
             """INSERT INTO schedules

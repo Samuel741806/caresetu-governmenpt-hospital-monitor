@@ -8,6 +8,8 @@ from datetime import date, datetime, timedelta
 
 from werkzeug.security import generate_password_hash
 
+from .db import insert_and_get_id
+
 # ---------------------------------------------------------------------------
 # Reference data
 # ---------------------------------------------------------------------------
@@ -342,18 +344,20 @@ def seed(db):
 
     dep_ids = {}
     for dep in DEPARTMENTS:
-        cur = db.execute(
+        dep_id = insert_and_get_id(
+            db,
             """INSERT INTO departments (name, slug, description, keywords, icon)
                VALUES (?, ?, ?, ?, ?)""",
             (dep["name"], dep["slug"], dep["description"], dep["keywords"], dep["icon"]),
         )
-        dep_ids[dep["name"]] = cur.lastrowid
+        dep_ids[dep["name"]] = dep_id
 
     hospital_ids = []
     import json
 
     for h in HOSPITALS:
-        cur = db.execute(
+        hospital_id = insert_and_get_id(
+            db,
             """INSERT INTO hospitals
                (name, short_name, address, district, city, phone, emergency_phone,
                 opd_hours, description, highlights, total_beds, available_beds,
@@ -366,7 +370,7 @@ def seed(db):
                 h["icu_total"], h["icu_available"],
             ),
         )
-        hospital_ids.append(cur.lastrowid)
+        hospital_ids.append(hospital_id)
 
     doctor_ids = []
     for i, (name, dep_name, h_index, qualification, years, room, avg_minutes) in enumerate(DOCTORS):
@@ -376,7 +380,8 @@ def seed(db):
             f"in government healthcare. They focus on accessible, evidence-based care and "
             f"see patients at {HOSPITALS[h_index]['short_name']}."
         )
-        cur = db.execute(
+        doctor_id = insert_and_get_id(
+            db,
             """INSERT INTO doctors
                (name, department_id, hospital_id, qualification, experience_years,
                 languages, bio, room_no, phone, email, current_status, avg_minutes,
@@ -388,7 +393,6 @@ def seed(db):
                 avg_minutes, now,
             ),
         )
-        doctor_id = cur.lastrowid
         doctor_ids.append(doctor_id)
 
         # Standard OPD: Monday–Friday. Some doctors also run a Saturday clinic.
@@ -431,12 +435,13 @@ def seed(db):
 
     patient_ids = []
     for idx, (name, email) in enumerate(DEMO_PATIENTS):
-        cur = db.execute(
+        patient_id = insert_and_get_id(
+            db,
             """INSERT INTO users (name, email, phone, password_hash, role, doctor_id, created_at)
                VALUES (?, ?, ?, ?, 'patient', NULL, ?)""",
             (name, email, f"90000 {30000 + idx}", generate_password_hash("Patient@123"), now),
         )
-        patient_ids.append(cur.lastrowid)
+        patient_ids.append(patient_id)
 
     # Profile refinements for the showcase doctor account --------------------
     db.execute(
@@ -527,7 +532,7 @@ def populate_today(db, rng=None):
            JOIN departments dep ON dep.id = d.department_id
            JOIN schedules s ON s.doctor_id = d.id AND s.day_of_week = ?
            WHERE d.is_active = 1 AND d.current_status != 'on_leave'
-           GROUP BY d.id
+           GROUP BY d.id, dep.name
            ORDER BY d.id""",
         (today.weekday(),),
     ).fetchall()

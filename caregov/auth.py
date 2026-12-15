@@ -7,7 +7,7 @@ from flask import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from .db import get_db
+from .db import get_db, insert_and_get_id
 
 bp = Blueprint("auth", __name__)
 
@@ -133,7 +133,8 @@ def register():
             error = "An account with this email already exists. Try signing in."
         else:
             db = get_db()
-            cur = db.execute(
+            user_id = insert_and_get_id(
+                db,
                 """INSERT INTO users (name, email, phone, password_hash, role, created_at)
                    VALUES (?, ?, ?, ?, 'patient', ?)""",
                 (
@@ -144,7 +145,7 @@ def register():
             )
             db.commit()
             session.clear()
-            session["user_id"] = cur.lastrowid
+            session["user_id"] = user_id
             session.permanent = True
             flash(f"Welcome to CareSetu, {form['name'].split()[0]}! Your account is ready.", "success")
             target = _safe_next(next_url)

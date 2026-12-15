@@ -38,7 +38,7 @@ def _active_today_doctors(db, limit=4):
            JOIN hospitals h ON h.id = d.hospital_id
            JOIN schedules s ON s.doctor_id = d.id AND s.day_of_week = ?
            WHERE d.is_active = 1 AND d.current_status != 'on_leave'
-           GROUP BY d.id
+           GROUP BY d.id, dep.name, dep.icon, h.short_name, h.district
            ORDER BY CASE d.current_status WHEN 'available' THEN 0 ELSE 1 END, d.name
            LIMIT ?""",
         (date.today().weekday(), limit),
