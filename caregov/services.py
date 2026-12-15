@@ -331,7 +331,7 @@ def hospital_live(db, hospital_id=None):
                 "SELECT AVG(avg_minutes) AS a FROM doctors WHERE hospital_id = ? AND is_active = 1",
                 (h["id"],),
             ).fetchone()
-            avg = avg_row["a"] or 8
+            avg = float(avg_row["a"] or 8)
             est_wait = int(math.ceil(counts["waiting"] / on_duty * avg))
         occupied = max(0, h["total_beds"] - h["available_beds"])
         occupancy = round(occupied / h["total_beds"] * 100) if h["total_beds"] else 0
