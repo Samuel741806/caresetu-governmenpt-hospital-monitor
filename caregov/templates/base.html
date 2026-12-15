@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CareSetu — Government Hospital Care{% endblock %}</title>
+  <meta name="description" content="{% block description %}Find government hospital doctors and specialists, book free OPD tokens, and follow live hospital queues and bed availability.{% endblock %}">
+  <meta name="theme-color" content="#0a5c52">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo-mark.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/monitor.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboards.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">Skip to main content</a>
+  <div class="tricolor" aria-hidden="true"></div>
+
+  <div class="utility-bar">
+    <div class="container utility-inner">
+      <div class="utility-left">
+        <span class="gov-dot" aria-hidden="true"></span>
+        <span>Government Health Services <span class="utility-muted">· Demo Portal</span></span>
+      </div>
+      <div class="utility-right">
+        <span>Ambulance <strong>108</strong></span>
+        <span class="utility-sep" aria-hidden="true"></span>
+        <span>Health helpline <strong>104</strong></span>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{{ url_for('pages.home') }}" aria-label="CareSetu home">
+        <img class="brand-mark" src="{{ url_for('static', filename='img/logo-mark.svg') }}" width="40" height="40" alt="">
+        <span class="brand-text">
+          <span class="brand-name">CareSetu</span>
+          <span class="brand-sub">Government hospital portal</span>
+        </span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Toggle navigation">
+        <span></span><span></span><span></span>
+      </button>
+
+      <nav class="primary-nav" id="primary-nav" aria-label="Primary">
+        <a class="nav-link {% if request.endpoint in ('pages.find', 'pages.doctor_detail') %}is-active{% endif %}" href="{{ url_for('pages.find') }}">Find doctors</a>
+        <a class="nav-link {% if request.endpoint in ('pages.hospitals', 'pages.hospital_detail') %}is-active{% endif %}" href="{{ url_for('pages.hospitals') }}">Hospitals</a>
+        <a class="nav-link {% if request.endpoint == 'pages.monitor' %}is-active{% endif %}" href="{{ url_for('pages.monitor') }}">
+          <span class="live-dot" aria-hidden="true"></span> Live monitor
+        </a>
+        {% if g.user and g.user.role == 'patient' %}
+          <a class="nav-link {% if request.endpoint == 'pages.patient_dashboard' %}is-active{% endif %}" href="{{ url_for('pages.patient_dashboard') }}">My visits</a>
+        {% elif g.user and g.user.role == 'doctor' %}
+          <a class="nav-link {% if request.endpoint == 'pages.doctor_dashboard' %}is-active{% endif %}" href="{{ url_for('pages.doctor_dashboard') }}">Doctor console</a>
+        {% elif g.user and g.user.role == 'admin' %}
+          <a class="nav-link {% if request.endpoint == 'pages.admin_dashboard' %}is-active{% endif %}" href="{{ url_for('pages.admin_dashboard') }}">Admin console</a>
+        {% endif %}
+      </nav>
+
+      <div class="header-account">
+        {% if g.user %}
+          <a class="account-chip" href="{% if g.user.role == 'patient' %}{{ url_for('pages.patient_dashboard') }}{% elif g.user.role == 'doctor' %}{{ url_for('pages.doctor_dashboard') }}{% else %}{{ url_for('pages.admin_dashboard') }}{% endif %}">
+            <span class="avatar avatar-xs tone-{{ g.user.id % 8 }}" aria-hidden="true">{{ g.user.name | initials }}</span>
+            <span class="account-text">
+              <strong>{{ g.user.name }}</strong>
+              <small>{% if g.user.role == 'patient' %}Patient{% elif g.user.role == 'doctor' %}Doctor{% else %}Administrator{% endif %}</small>
+            </span>
+          </a>
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <button class="btn btn-ghost btn-sm" type="submit">Sign out</button>
+          </form>
+        {% else %}
+          <a class="nav-link signin-link" href="{{ url_for('auth.login') }}">Sign in</a>
+          <a class="btn btn-primary btn-sm header-register" href="{{ url_for('auth.register') }}">Register</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flash-stack container" id="flash-stack">
+        {% for category, message in messages %}
+          <div class="flash flash-{{ category if category in ('success','error','warning','info') else 'info' }}" role="status">
+            <span class="flash-icon" aria-hidden="true">
+              {% if category == 'success' %}✓{% elif category == 'error' %}!{% elif category == 'warning' %}!{% else %}i{% endif %}
+            </span>
+            <span>{{ message }}</span>
+            <button class="flash-close" type="button" aria-label="Dismiss notification">×</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand brand-footer" href="{{ url_for('pages.home') }}">
+          <img class="brand-mark" src="{{ url_for('static', filename='img/logo-mark.svg') }}" width="36" height="36" alt="">
+          <span class="brand-text">
+            <span class="brand-name">CareSetu</span>
+            <span class="brand-sub">Government hospital portal</span>
+          </span>
+        </a>
+        <p>Helping citizens find the right government hospital specialist, book a free OPD token, and plan their visit with live queue and bed information.</p>
+        <p class="footer-demo-note">Demonstration project · fictional sample data</p>
+      </div>
+      <div class="footer-col">
+        <h3>For patients</h3>
+        <a href="{{ url_for('pages.find') }}">Find a specialist</a>
+        <a href="{{ url_for('pages.hospitals') }}">Government hospitals</a>
+        <a href="{{ url_for('pages.monitor') }}">Live OPD monitor</a>
+        <a href="{{ url_for('pages.patient_dashboard') }}">My visits &amp; tokens</a>
+      </div>
+      <div class="footer-col">
+        <h3>Care services</h3>
+        <a href="{{ url_for('pages.find', day='0') }}">Monday OPDs</a>
+        <a href="{{ url_for('pages.find', dept='general-medicine') }}">General medicine</a>
+        <a href="{{ url_for('pages.find', dept='paediatrics') }}">Child care</a>
+        <a href="{{ url_for('pages.find', dept='cardiology') }}">Heart care</a>
+      </div>
+      <div class="footer-col">
+        <h3>For hospital staff</h3>
+        <a href="{{ url_for('pages.doctor_dashboard') }}">Doctor console</a>
+        <a href="{{ url_for('pages.admin_dashboard') }}">Monitoring console</a>
+        <a href="{{ url_for('auth.login') }}">Staff sign in</a>
+        <span class="footer-help">OPD help: 104</span>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© {{ current_year }} CareSetu demo. Not affiliated with the Government of India or any state government.</span>
+      <span>Made for better public healthcare access.</span>
+    </div>
+  </footer>
+
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
