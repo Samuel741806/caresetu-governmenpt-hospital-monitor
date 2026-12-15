@@ -1,10 +1,12 @@
 """Focused tests for the PostgreSQL compatibility layer."""
 import os
 import unittest
+from decimal import Decimal
 from unittest import mock
 
 from caregov import create_app
 from caregov.db import PostgresConnection, insert_and_get_id
+from caregov.services import hospital_live
 
 
 class FakeCursor:
@@ -64,6 +66,34 @@ class PostgresAdapterTests(unittest.TestCase):
                 app = create_app()
 
         self.assertEqual(app.config["DATABASE_URL"], env["POSTGRES_URL"])
+
+    def test_hospital_live_accepts_postgres_decimal_average(self):
+        hospital = {
+            "id": 1,
+            "name": "Demo Hospital",
+            "short_name": "Demo",
+            "district": "Demo district",
+            "address": "",
+            "phone": None,
+            "emergency_phone": None,
+            "opd_hours": "",
+            "total_beds": 0,
+            "available_beds": 0,
+            "icu_total": 0,
+            "icu_available": 0,
+            "doctor_count": 1,
+        }
+        db = mock.Mock()
+        db.execute.side_effect = [
+            mock.Mock(fetchall=mock.Mock(return_value=[hospital])),
+            mock.Mock(fetchone=mock.Mock(return_value={"c": 1})),
+            mock.Mock(fetchall=mock.Mock(return_value=[{"status": "booked", "c": 2}])),
+            mock.Mock(fetchone=mock.Mock(return_value={"a": Decimal("12.5")})),
+        ]
+
+        result = hospital_live(db, 1)
+
+        self.assertEqual(result[0]["queue"]["est_wait"], 25)
 
 
 if __name__ == "__main__":
